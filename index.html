@@ -117,6 +117,7 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <li>Columnas zodiacales: Aries al Oriente de la Columna Norte (indicación de la logia). Que los demás signos sigan por orden zodiacal, Libra a Piscis por la Columna Sur desde el Occidente, es a confirmar; también su forma y altura.</li>
 <li>Bóveda celeste: estrellada al Oriente y nublada al Occidente (indicación de la logia). Las constelaciones dibujadas son ilustrativas.</li>
 <li>Signos cardinales: marcados afuera de cada muro, como en un plano.</li>
+<li>Esferas sobre las columnas: globo celeste sobre J y globo terrestre sobre B, según un ritual de Compañero del REAA consultado en la web. No es una regla universal, a confirmar con el ritual del GOFMU.</li>
 <li>Cámara de Reflexión: sus elementos e inscripciones son los habituales en el REAA, no salen de estas páginas del manual. Hay que confirmar con el ritual de la logia cuáles van (por ejemplo, si lleva mercurio además de sal y azufre) y qué frases se escriben en los muros. Su ubicación debajo del Occidente y su tamaño son esquemáticos.</li>
 <li>Velas sobre los tres pilares del Piso de Mosaico: indicación de la logia, no figuran en estas páginas.</li>
 <li>Las velas de los sitiales se encienden con «Trabajos abiertos»: el manual nombra los candelabros pero no dice en qué momento se encienden.</li>
@@ -274,7 +275,54 @@ const ls = label('Columna Sur', colS, .1, 'big'); ls.position.set(-1.4,.1,3.75);
 // Columnas J y B
 for (const [k,x,z] of [['b',-6.57,-1.9],['j',-6.57,2.45]]){
   const c = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,3,24), mCol); c.position.set(x,1.5,z);
-  reg(c,'jb'); label(k.toUpperCase(), c, 1.8);
+  reg(c,'jb'); label(k.toUpperCase(), c, 1.1);
+}
+
+// Esferas sobre las columnas: J con el globo celeste, B con el globo terrestre
+const globes = [];
+{
+  const ll = (w,h,lon,lat) => [(lon+180)/360*w, (90-lat)/180*h];
+  const earthT = tex((c,w,h)=>{
+    c.fillStyle='#2f6fa8'; c.fillRect(0,0,w,h);
+    const land = [
+      [[-168,66],[-140,70],[-95,72],[-80,62],[-60,55],[-55,47],[-70,43],[-76,35],[-81,25],[-97,26],[-97,18],[-88,15],[-83,9],[-78,8],[-105,20],[-117,32],[-124,40],[-125,49],[-135,58],[-150,60],[-165,60]],
+      [[-50,60],[-42,60],[-20,70],[-20,82],[-60,82],[-72,77],[-55,68]],
+      [[-80,10],[-60,11],[-50,0],[-35,-6],[-39,-14],[-48,-26],[-58,-38],[-65,-55],[-72,-50],[-73,-38],[-71,-18],[-81,-5]],
+      [[-10,36],[-9,43],[-2,44],[-5,48],[5,53],[8,57],[10,63],[20,70],[30,71],[40,66],[45,55],[40,45],[30,41],[25,36],[15,38],[10,44],[3,42]],
+      [[-17,15],[-17,21],[-10,30],[-6,36],[10,37],[20,32],[32,31],[35,28],[43,12],[51,12],[40,-2],[40,-15],[33,-25],[20,-35],[15,-28],[12,-17],[9,-1],[5,5],[-8,4],[-15,10]],
+      [[30,41],[40,45],[45,55],[40,66],[60,70],[80,73],[110,76],[140,72],[180,68],[180,64],[160,58],[143,50],[135,43],[127,38],[122,30],[110,20],[106,10],[100,13],[98,8],[92,22],[80,15],[77,8],[72,20],[67,25],[57,25],[48,30],[44,13],[35,28],[35,36]],
+      [[114,-22],[122,-18],[131,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[140,-38],[132,-32],[115,-34]],
+      [[43,-12],[50,-15],[48,-25],[44,-24]],
+      [[-5,50],[2,52],[-3,58],[-6,56]]
+    ];
+    c.fillStyle='#8a9a55'; c.strokeStyle='#5c6b35'; c.lineWidth=2;
+    for (const poly of land){ c.beginPath(); poly.forEach(([lo,la],i)=>{ const [x,y]=ll(w,h,lo,la); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath(); c.fill(); c.stroke(); }
+    c.fillStyle='#eef2f4'; c.fillRect(0, ll(w,h,0,-68)[1], w, h);
+    c.strokeStyle='rgba(255,255,255,.25)'; c.lineWidth=1;
+    for (let lo=-180; lo<=180; lo+=30){ const [x]=ll(w,h,lo,0); c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); }
+    for (let la=-60; la<=60; la+=30){ const [,y]=ll(w,h,0,la); c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+  }, 1024, 512);
+  const skyT = tex((c,w,h)=>{
+    c.fillStyle='#0e1f45'; c.fillRect(0,0,w,h);
+    let sd=11; const r=()=> (sd=(sd*16807)%2147483647)/2147483647;
+    for (let i=0;i<700;i++){ const rr=r()<.07?2.4:r()*1.3+.4; c.fillStyle=`rgba(255,250,230,${.5+.5*r()})`; c.beginPath(); c.arc(r()*w, r()*h, rr, 0, Math.PI*2); c.fill(); }
+    c.strokeStyle='rgba(214,180,90,.55)'; c.lineWidth=1.2;
+    for (let x=0;x<=w;x+=w/12){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); }
+    for (let y=h/6;y<h;y+=h/6){ c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+    c.strokeStyle='rgba(230,200,110,.9)'; c.lineWidth=3; c.beginPath(); for (let x=0;x<=w;x+=8){ const y=h/2-Math.sin(x/w*Math.PI*2)*h*.13; x?c.lineTo(x,y):c.moveTo(x,y); } c.stroke();
+    const cons=[[[120,120],[150,105],[180,118],[210,140],[215,175],[180,185],[165,160]],[[420,300],[445,330],[470,360],[500,350],[520,380]],[[700,160],[720,190],[760,200],[790,180],[810,210]],[[880,360],[900,400],[870,420],[930,410]]];
+    c.strokeStyle='rgba(190,210,255,.7)'; c.lineWidth=1.6;
+    for (const p of cons){ c.beginPath(); p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); p.forEach(([x,y])=>{ c.fillStyle='#fffbe8'; c.beginPath(); c.arc(x,y,3.5,0,Math.PI*2); c.fill(); }); }
+  }, 1024, 512);
+  for (const [key,name,z,t] of [['gc','Globo celeste',2.45,skyT],['gt','Globo terrestre',-1.9,earthT]]){
+    const g = new THREE.Group(); g.position.set(-6.57, 0, z);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.16,24), mCol); cap.position.y = 3.08; g.add(cap);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,24), M(0xb8963e)); ring.rotation.x = Math.PI/2; ring.position.y = 3.2; g.add(ring);
+    const sph = new THREE.Mesh(new THREE.SphereGeometry(.34, 40, 28), new THREE.MeshStandardMaterial({map:t, roughness:.6, metalness:.05}));
+    sph.position.y = 3.52; sph.rotation.z = .41; g.add(sph); globes.push(sph);
+    const mer = new THREE.Mesh(new THREE.TorusGeometry(.37,.012,6,48), M(0xb8963e)); mer.position.y = 3.52; mer.rotation.z = .41; g.add(mer);
+    reg(g, key); label(name, g, 4.05);
+  }
 }
 
 // Texturas dibujadas
@@ -547,6 +595,8 @@ const INFO = {
   exp:['Experto','Sitial con una silla únicamente; dispone de una espada.',F],
   mdc:['Maestro de Ceremonias','Sitial con una silla únicamente; dispone de un bastón de ceremonial.',F],
   gt:['Guarda Templo','Junto a la puerta. Sitial con una silla únicamente; dispone de una espada.',F],
+  gc:['Globo celeste (sobre J)','Esfera con las constelaciones, sobre la columna J.','Un ritual de Compañero del REAA indica que la columna J está coronada por un globo celeste; la terrestre queda sobre B. No es una regla universal: confirmar con el ritual del GOFMU'],
+  gt:['Globo terrestre (sobre B)','Globo terráqueo sobre la columna B. Los continentes están dibujados de forma simplificada.','Un ritual de Compañero del REAA indica que la columna J está coronada por un globo celeste; la terrestre queda sobre B. No es una regla universal: confirmar con el ritual del GOFMU'],
   jb:['Columnas J y B','Columnas a la entrada del templo: B al norte, J al sur, según el plano. Su forma y altura no figuran en estas páginas.',F],
   ef:['Estrella Flamígera','Con la letra G inscrita al centro. Aparece en el 2° grado y se ilumina según el Ritual. En el plano está junto a la columna B; la altura no se indica. Que tenga una punta hacia arriba es una elección esquemática, a confirmar.',F],
   estrella:['Estrella simbólica','Representación simbólica: la estrella abarca el templo y sus cinco puntas son el VM, los dos Vigilantes, el Secretario y el Orador, con la G al centro. Cada punta baja con un haz de luz a su sitial. «Sobre los sitiales» usa las posiciones exactas del plano; «Ideal» es una estrella de puntas parejas con una punta al Oriente, estirada a lo largo del templo.','Interpretación simbólica de este trabajo; no figura en el manual'],
@@ -635,7 +685,8 @@ function size(){
 const ro = new ResizeObserver(size); ro.observe(stage); size();
 view(st.vista);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-renderer.setAnimationLoop(t => { if (!still) flames.forEach((f,i) => { if (!f.visible) return; const k = 1 + .18*Math.sin(t*.012 + i*1.7) + .08*Math.sin(t*.031 + i); f.scale.set(1, k, 1); }); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
+renderer.setAnimationLoop(t => { if (!still) globes.forEach(o => o.rotateY(.004));
+  if (!still) flames.forEach((f,i) => { if (!f.visible) return; const k = 1 + .18*Math.sin(t*.012 + i*1.7) + .08*Math.sin(t*.031 + i); f.scale.set(1, k, 1); }); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
 }
 </script>
 </body>
