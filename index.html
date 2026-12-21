@@ -52,7 +52,7 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <span class="lab">Grado</span>
 <div class="seg" id="seg-grado"><button id="g1" aria-pressed="true">1°</button><button id="g2" aria-pressed="false">2°</button></div>
 <span class="lab">Vista</span>
-<div class="seg" id="seg-vista"><button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Planta</button><button id="vocc" aria-pressed="false">Desde Occidente</button><button id="vbov" aria-pressed="false">Bóveda</button></div>
+<div class="seg" id="seg-vista"><button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Planta</button><button id="vocc" aria-pressed="false">Desde Occidente</button><button id="vbov" aria-pressed="false">Bóveda</button><button id="vcam" aria-pressed="false">Cámara de Reflexión</button></div>
 <span class="lab">Estrella simbólica</span>
 <div class="seg" id="seg-est"><button id="e0" aria-pressed="true">Oculta</button><button id="e1" aria-pressed="false">Sobre los sitiales</button><button id="e2" aria-pressed="false">Ideal</button></div>
 <label class="tg"><input type="checkbox" id="abiertos"> Trabajos abiertos</label>
@@ -117,6 +117,7 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <li>Columnas zodiacales: Aries al Oriente de la Columna Norte (indicación de la logia). Que los demás signos sigan por orden zodiacal, Libra a Piscis por la Columna Sur desde el Occidente, es a confirmar; también su forma y altura.</li>
 <li>Bóveda celeste: estrellada al Oriente y nublada al Occidente (indicación de la logia). Las constelaciones dibujadas son ilustrativas.</li>
 <li>Signos cardinales: marcados afuera de cada muro, como en un plano.</li>
+<li>Cámara de Reflexión: sus elementos e inscripciones son los habituales en el REAA, no salen de estas páginas del manual. Hay que confirmar con el ritual de la logia cuáles van (por ejemplo, si lleva mercurio además de sal y azufre) y qué frases se escriben en los muros. Su ubicación debajo del Occidente y su tamaño son esquemáticos.</li>
 <li>Velas sobre los tres pilares del Piso de Mosaico: indicación de la logia, no figuran en estas páginas.</li>
 <li>Las velas de los sitiales se encienden con «Trabajos abiertos»: el manual nombra los candelabros pero no dice en qué momento se encienden.</li>
 <li>En la Estrella Flamígera de la pared, que una punta vaya hacia arriba es una elección esquemática, a confirmar.</li>
@@ -430,6 +431,91 @@ const starModes = {};
   reg(b, 'boveda');
 }
 
+// Cámara de Reflexión: bajo tierra, debajo del Occidente, en corte (como una cámara faraónica)
+const camLabels = [];
+{
+  const VX0 = -7.4, VX1 = -2.6, VY0 = -3.8, VY1 = -0.8, VZ0 = -2.2, DEEP = -4.4;
+  const earthT = tex((c,w,h)=>{ const cols=['#6b4a2c','#7a5634','#5e4027','#8a6440','#6f4d2e','#57391f']; let y=0, i=0; while(y<h){ const bh=18+((i*37)%30); c.fillStyle=cols[i%cols.length]; c.fillRect(0,y,w,bh); y+=bh; i++; } c.fillStyle='rgba(0,0,0,.12)'; for(let k=0;k<400;k++){ c.fillRect((k*97)%w,(k*53)%h,3,3); } }, 256, 256);
+  earthT.wrapS = earthT.wrapT = THREE.RepeatWrapping;
+  const stoneT = tex((c,w,h)=>{ c.fillStyle='#b8925c'; c.fillRect(0,0,w,h); const rh=32; for(let r=0;r*rh<h;r++){ const off=(r%2)*40; for(let x=-off;x<w;x+=80){ const v=((r*7+x)%5)*6; c.fillStyle=`rgb(${196-v},${160-v},${105-v})`; c.fillRect(x+2,r*rh+2,76,rh-4); } } }, 256, 256);
+  stoneT.wrapS = stoneT.wrapT = THREE.RepeatWrapping;
+  const mEarth = new THREE.MeshStandardMaterial({map:earthT, roughness:1});
+  const g = new THREE.Group();
+  const eb = (x0,x1,y0,y1,z0,z1) => { const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), mEarth); m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); g.add(m); };
+  eb(XW,XE,DEEP,VY0,ZN,ZS); eb(XW,XE,VY1,-.03,ZN,ZS); eb(XW,VX0,VY0,VY1,ZN,ZS); eb(VX1,XE,VY0,VY1,ZN,ZS); eb(VX0,VX1,VY0,VY1,ZN,VZ0);
+  const lining = (w,h,rx,ry,pos,rot) => { const t=stoneT.clone(); t.needsUpdate=true; t.repeat.set(rx,ry); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:t, roughness:.9, color:0xa08c70})); m.position.set(...pos); m.rotation.set(...rot); g.add(m); };
+  const CW = VX1-VX0, CH = VY1-VY0, CD = ZS-VZ0, cx = (VX0+VX1)/2, cy = (VY0+VY1)/2, cz = (VZ0+ZS)/2;
+  lining(CW, CD, 3, 4, [cx, VY0+.01, cz], [-Math.PI/2,0,0]);
+  lining(CW, CD, 3, 4, [cx, VY1-.01, cz], [Math.PI/2,0,0]);
+  lining(CD, CH, 4, 2, [VX0+.01, cy, cz], [0,Math.PI/2,0]);
+  lining(CD, CH, 4, 2, [VX1-.01, cy, cz], [0,-Math.PI/2,0]);
+  lining(CW, CH, 3, 2, [cx, cy, VZ0+.01], [0,0,0]);
+  reg(g, 'camara');
+  const lbl = (text, x, y, z) => { const d=document.createElement('div'); d.className='lbl'; d.textContent=text; const o=new CSS2DObject(d); o.position.set(x,y,z); g.add(o); camLabels.push(o); };
+  lbl('Cámara de Reflexión', cx, VY1+.05, ZS-.3);
+
+  const mDark = M(0x2a1d12), mBone = M(0xe8e0c8), mGlass = new THREE.MeshStandardMaterial({color:0xcfe6ff, transparent:true, opacity:.45}), mSand = M(0xd9b56c);
+  const TY = VY0 + .75;
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.85), mDark); table.position.set(cx, TY-.04, -1.2); g.add(table);
+  for (const [dx,dz] of [[-.8,-.35],[.8,-.35],[-.8,.35],[.8,.35]]){ const l=new THREE.Mesh(new THREE.BoxGeometry(.07,.71,.07), mDark); l.position.set(cx+dx, VY0+.355, -1.2+dz); g.add(l); }
+  const stool = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.48,16), mDark); stool.position.set(cx, VY0+.24, -.25); g.add(stool);
+  lbl('Mesa y banco', cx, VY0+.25, -.25);
+  // Calavera y tibias
+  const sk = new THREE.Group(); sk.position.set(cx-.65, TY, -1.25);
+  const cr = new THREE.Mesh(new THREE.SphereGeometry(.13,20,16), mBone); cr.scale.set(1,.95,1.15); cr.position.y=.15; sk.add(cr);
+  const jw = new THREE.Mesh(new THREE.BoxGeometry(.13,.07,.1), mBone); jw.position.set(0,.04,.08); sk.add(jw);
+  for (const sx of [-.045,.045]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8), mDark); e.position.set(sx,.16,.13); sk.add(e); }
+  for (const a of [.6,-.6]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.42,8), mBone); b.rotation.set(Math.PI/2,0,a); b.position.set(0,.02,.05); b.rotation.z=0; b.rotation.y=a; sk.add(b); }
+  g.add(sk); lbl('Calavera y tibias', cx-.65, TY+.45, -1.25);
+  // Reloj de arena
+  const hg = new THREE.Group(); hg.position.set(cx-.15, TY, -1.35);
+  for (const y of [.01,.37]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.02,16), mDark); p.position.y=y; hg.add(p); }
+  const top=new THREE.Mesh(new THREE.ConeGeometry(.075,.17,16,1,true), mGlass); top.rotation.x=Math.PI; top.position.y=.275; hg.add(top);
+  const bot=new THREE.Mesh(new THREE.ConeGeometry(.075,.17,16,1,true), mGlass); bot.position.y=.105; hg.add(bot);
+  const sand=new THREE.Mesh(new THREE.ConeGeometry(.05,.07,16), mSand); sand.position.y=.055; hg.add(sand);
+  g.add(hg); lbl('Reloj de arena', cx-.15, TY+.55, -1.35);
+  // Pan y agua
+  const bread = new THREE.Mesh(new THREE.SphereGeometry(.12,16,12), M(0xb07a3c)); bread.scale.set(1.3,.55,.9); bread.position.set(cx+.25, TY+.06, -1.05); g.add(bread);
+  lbl('Pan', cx+.25, TY+.25, -1.0);
+  const jug = new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.07,0],[.09,.08],[.07,.2],[.05,.25],[.06,.28]].map(([a,b])=>new THREE.Vector2(a,b)), 20), M(0x9a5a34)); jug.position.set(cx+.55, TY, -1.35); g.add(jug);
+  lbl('Agua', cx+.55, TY+.45, -1.35);
+  // Sal y azufre
+  for (const [name,col,x] of [['Sal',0xf4f4f0,cx+.55],['Azufre',0xe6cf1f,cx+.78]]){
+    const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.08,.06,.06,16), M(0x6d6d6a)); bowl.position.set(x, TY+.03, -1.0); g.add(bowl);
+    const fill=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.015,16), M(col)); fill.position.set(x, TY+.065, -1.0); g.add(fill);
+    lbl(name, x, TY+.2, -.92);
+  }
+  // Papel y pluma (testamento)
+  const paper = new THREE.Mesh(new THREE.BoxGeometry(.3,.005,.22), M(0xf5efdc)); paper.position.set(cx+.05, TY+.005, -.95); g.add(paper);
+  const pen = new THREE.Mesh(new THREE.CylinderGeometry(.008,.004,.24,6), mDark); pen.rotation.set(0,0,Math.PI/2); pen.rotation.y=.5; pen.position.set(cx+.1, TY+.02, -.9); g.add(pen);
+  lbl('Papel y pluma', cx+.05, TY+.12, -.8);
+  // Vela (única luz)
+  const cand = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,10), mWhite); cand.position.set(cx-.4, TY+.11, -1.5); g.add(cand);
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(.025,.08,8), mFlame); fl.position.set(cx-.4, TY+.26, -1.5); g.add(fl); flames.push(fl);
+  const fg = new THREE.Sprite(new THREE.SpriteMaterial({map:flameGlow, transparent:true, depthWrite:false})); fg.scale.set(.4,.4,1); fg.position.copy(fl.position); g.add(fg); fl.userData.glow = fg; fl.userData.always = true;
+  const cl = new THREE.PointLight(0xffb347, 3, 6); cl.position.set(cx-.4, TY+.5, -1.4); g.add(cl);
+  // Guadaña apoyada en el muro este
+  const sc = new THREE.Group(); sc.position.set(VX1-.25, VY0, 1.2); sc.rotation.z = .12;
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.2,8), M(0x5a3d22)); sh.position.y=1.1; sc.add(sh);
+  const bl = new THREE.Mesh(new THREE.TorusGeometry(.45,.03,6,24,Math.PI*.7), M(0xa8adb2)); bl.position.set(0,2.15,-.42); bl.rotation.y=Math.PI/2; bl.scale.set(1,1,.3); sc.add(bl);
+  g.add(sc); lbl('Guadaña', VX1-.3, VY0+2.4, 1.2);
+  // Inscripciones pintadas
+  const plaque = (draw, w, h, pos, rot) => { const t=tex(draw, 512, Math.round(512*h/w)); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:.9})); m.position.set(...pos); m.rotation.set(...rot); g.add(m); };
+  plaque((c,w,h)=>{ c.fillStyle='#1b130b'; c.font='bold 70px Georgia,serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('V.I.T.R.I.O.L.', w/2, h/2); }, 3.2, .7, [cx, VY0+2.25, VZ0+.03], [0,0,0]);
+  lbl('V.I.T.R.I.O.L.', cx, VY0+2.75, VZ0+.1);
+  plaque((c,w,h)=>{ c.fillStyle='#1b130b'; c.textAlign='center'; c.font='bold 46px Georgia,serif'; c.fillText('VIGILANCIA', w/2, 60); c.fillText('PERSEVERANCIA', w/2, h-30);
+    c.save(); c.translate(w/2-30, h/2+20); c.fillStyle='#2b1d10';
+    c.beginPath(); c.ellipse(0,40,105,72,-.15,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(85,-35,38,42,0,0,Math.PI*2); c.fill(); c.fillRect(65,-20,40,60);
+    c.beginPath(); c.moveTo(118,-42); c.lineTo(155,-30); c.lineTo(118,-22); c.fill();
+    c.fillStyle='#8b1a14'; for (const [x,y,r] of [[70,-80,14],[88,-86,15],[106,-78,13]]){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+    c.beginPath(); c.ellipse(115,-2,9,15,0,0,Math.PI*2); c.fill();
+    c.strokeStyle='#2b1d10'; c.lineCap='round'; c.lineWidth=16; for (const [x1,y1,x2,y2] of [[-80,20,-150,-90],[-90,35,-175,-40],[-90,50,-165,20]]){ c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo((x1+x2)/2-30,(y1+y2)/2-30,x2,y2); c.stroke(); }
+    c.lineWidth=8; for (const x of [-15,25]){ c.beginPath(); c.moveTo(x,100); c.lineTo(x+5,150); c.stroke(); }
+    c.restore(); }, 1.7, 1.7, [VX0+.03, VY0+1.6, -.9], [0,Math.PI/2,0]);
+  lbl('Gallo', VX0+.1, VY0+2.6, -.9);
+}
+
 // Lazos de Amor
 {
   const y = H-.25, xw = XW+.1, xe = XE-.1, zn = ZN+.1, zs = ZS-.1;
@@ -475,6 +561,7 @@ const INFO = {
   cols:['Columna Sur','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
   gradas:['Gradas','El plano muestra tres rectángulos escalonados entre Occidente y Oriente; aquí se interpretan como tres gradas. La altura no se indica.','Interpretación del plano'],
   oriente:['Oriente','Sector elevado donde se ubican el VM, el Secretario y el Orador. El plano no indica si ocupa todo el ancho del templo.','Interpretación del plano'],
+  camara:['Cámara de Reflexión','Bajo tierra, debajo del Occidente, mostrada en corte como una cámara faraónica. Contiene mesa y banco, calavera y tibias, reloj de arena, pan, agua, sal y azufre, papel y pluma, una vela como única luz y una guadaña, con las inscripciones V.I.T.R.I.O.L. y el gallo con «Vigilancia» y «Perseverancia».','Elementos habituales de la Cámara de Reflexión en el REAA; no figuran en las páginas del manual. Confirmar con el ritual de la logia'],
   zodiaco:['Columnas zodiacales','Doce columnas con los signos del zodíaco. La Columna Norte comienza al Oriente con Aries (Aries, Tauro, Géminis, Cáncer, Leo, Virgo hacia el Occidente). En la Columna Sur siguen por orden zodiacal desde el Occidente: Libra, Escorpio, Sagitario, Capricornio, Acuario y Piscis hacia el Oriente.','Indicación de la logia (Aries al Oriente de la Columna Norte); la continuación por orden zodiacal, a confirmar'],
   cardinales:['Signos cardinales','Norte, Sur, Este y Oeste, marcados afuera de cada muro. El Este coincide con el Oriente del templo y el Oeste con el Occidente.','Indicación de la logia'],
   boveda:['Bóveda celeste','Cielo estrellado con constelaciones hacia el Oriente y nublado hacia el Occidente. Se ve desde adentro del templo: usá la vista «Bóveda» o «Desde Occidente». Las constelaciones dibujadas son ilustrativas.','Indicación de la logia; qué constelaciones van, a confirmar'],
@@ -508,22 +595,24 @@ function apply(){
   for (const [id,v] of [['e0','no'],['e1','sitiales'],['e2','ideal']]) $(id).setAttribute('aria-pressed', st.estrella===v);
   for (const m of lumMats) m.color.set(st.abiertos ? 0xffffff : 0x6a6a66);
   for (const l of lumLights) l.intensity = st.abiertos ? 6 : 0;
-  for (const f of flames) f.visible = f.userData.glow.visible = st.abiertos;
+  for (const f of flames) f.visible = f.userData.glow.visible = st.abiertos || !!f.userData.always;
+  for (const l of camLabels) l.visible = st.etiquetas && st.vista === 'cam';
   for (const l of candleLights) l.intensity = st.abiertos ? 1.5 : 0;
-  for (const l of labels) l.visible = st.etiquetas && l.parent.visible;
+  for (const l of labels) l.visible = st.etiquetas && l.parent.visible && st.vista !== 'cam';
   $('g1').setAttribute('aria-pressed', st.grado===1); $('g2').setAttribute('aria-pressed', st.grado===2);
-  for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ'],['vbov','bov']]) $(id).setAttribute('aria-pressed', st.vista===v);
+  for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ'],['vbov','bov'],['vcam','cam']]) $(id).setAttribute('aria-pressed', st.vista===v);
   $('abiertos').checked = st.abiertos; $('etiquetas').checked = st.etiquetas;
   if (sel.visible) sel.update();
 }
 function view(v){
   st.vista = v;
-  if (v === '3d'){ camera.position.set(-3, 13, 14); controls.target.set(0, .5, 0); }
+  if (v === '3d'){ camera.position.set(-3, 12, 17); controls.target.set(0, -.8, 0); }
+  if (v === 'cam'){ camera.position.set(-4.6, -2.2, 4.2); controls.target.set(-5, -2.85, -1); }
   if (v === 'plan'){ camera.position.set(0, 60, .01); controls.target.set(0, 0, 0); }
   if (v === 'occ'){ camera.position.set(XW+.6, 1.65, 0); controls.target.set(4, 1.4, 0); }
   if (v === 'bov'){ camera.position.set(-5, 1.5, 0); controls.target.set(2.5, H, 0); }
   camera.zoom = v === 'plan' ? 2.4 : 1; camera.updateProjectionMatrix();
-  controls.maxPolarAngle = v === 'bov' ? Math.PI - .05 : Math.PI/2 - 0.02;
+  controls.maxPolarAngle = (v === 'bov' || v === 'cam') ? Math.PI - .05 : Math.PI/2 - 0.02;
   controls.update(); apply();
 }
 $('g1').addEventListener('click', () => { st.grado = 1; st.estrella = 'no'; apply(); });
@@ -535,6 +624,7 @@ $('v3d').addEventListener('click', () => view('3d'));
 $('vplan').addEventListener('click', () => view('plan'));
 $('vocc').addEventListener('click', () => view('occ'));
 $('vbov').addEventListener('click', () => view('bov'));
+$('vcam').addEventListener('click', () => view('cam'));
 $('abiertos').addEventListener('change', e => { st.abiertos = e.target.checked; apply(); });
 $('etiquetas').addEventListener('change', e => { st.etiquetas = e.target.checked; apply(); });
 
@@ -545,7 +635,7 @@ function size(){
 const ro = new ResizeObserver(size); ro.observe(stage); size();
 view(st.vista);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-renderer.setAnimationLoop(t => { if (st.abiertos && !still) flames.forEach((f,i) => { const k = 1 + .18*Math.sin(t*.012 + i*1.7) + .08*Math.sin(t*.031 + i); f.scale.set(1, k, 1); }); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
+renderer.setAnimationLoop(t => { if (!still) flames.forEach((f,i) => { if (!f.visible) return; const k = 1 + .18*Math.sin(t*.012 + i*1.7) + .08*Math.sin(t*.031 + i); f.scale.set(1, k, 1); }); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
 }
 </script>
 </body>
