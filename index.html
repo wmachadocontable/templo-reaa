@@ -114,6 +114,8 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <li>No se indica la altura de Delta, Sol, Luna ni Estrella Flamígera, ni cómo van dispuestos los objetos sobre el Ara.</li>
 <li>Los dos nudos que se agregan en 2° grado no se dibujan: el texto que dice dónde van está cortado en la foto.</li>
 <li>La CP figura solo como sigla en el plano: no se indica su soporte.</li>
+<li>Velas sobre los tres pilares del Piso de Mosaico: indicación de la logia, no figuran en estas páginas.</li>
+<li>Las velas de los sitiales se encienden con «Trabajos abiertos»: el manual nombra los candelabros pero no dice en qué momento se encienden.</li>
 <li>En la Estrella Flamígera de la pared, que una punta vaya hacia arriba es una elección esquemática, a confirmar.</li>
 <li><b>Estrella simbólica</b> (2° grado): es una interpretación de este trabajo y no figura en el manual. Sus puntas son el VM, los Vigilantes, el Secretario y el Orador. «Sobre los sitiales» usa sus posiciones exactas; «Ideal» es una estrella de puntas parejas con una punta al Oriente.</li>
 </ul>
@@ -199,13 +201,18 @@ function chair(x, z, rot, mat, y0=0){
   const l = new THREE.Mesh(new THREE.BoxGeometry(.36,.42,.36), mat); l.position.y = .21; l.scale.set(1,1,1);
   g.add(s,b,l); g.position.set(x,y0,z); g.rotation.y = rot; return g;
 }
+const flames = [], candleLights = [];
+let flameGlow = null;
 function candles(n){
+  flameGlow ??= tex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); g.addColorStop(0,'rgba(255,214,120,.95)'); g.addColorStop(.4,'rgba(255,170,50,.35)'); g.addColorStop(1,'rgba(255,150,30,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); }, 64, 64);
   const g = new THREE.Group();
+  const pl = new THREE.PointLight(0xffb347, 0, 3); pl.position.y = .5; g.add(pl); candleLights.push(pl);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.04,16), mCol); base.position.y = .02; g.add(base);
   for (let i=0;i<n;i++){
     const x = (i-(n-1)/2)*.12;
     const c = new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.22,10), mWhite); c.position.set(x,.15,0);
-    const f = new THREE.Mesh(new THREE.ConeGeometry(.022,.07,8), mFlame); f.position.set(x,.3,0);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.022,.07,8), mFlame); f.position.set(x,.3,0); flames.push(f);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({map:flameGlow, transparent:true, depthWrite:false})); gl.scale.set(.32,.32,1); gl.position.set(x,.3,0); f.userData.glow = gl; g.add(gl);
     g.add(c,f);
   }
   return g;
@@ -278,7 +285,7 @@ const efT = tex((c,w,h)=>{ c.translate(w/2,h/2); c.fillStyle='#f3c623'; c.beginP
 const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.25), new THREE.MeshStandardMaterial({map:checker}));
 pm.rotation.x = -Math.PI/2; pm.position.set(-1.22,.012,-.03); reg(pm,'pm'); label('PM', pm, -.1).position.set(0,0,.25);
 const pil = new THREE.Group();
-for (const [x,z] of [[-2.09,-.9],[-1.97,.55],[-.45,.55]]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,16), mCol); c.position.set(x,.55,z); pil.add(c); }
+for (const [x,z] of [[-2.09,-.9],[-1.97,.55],[-.45,.55]]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,16), mCol); c.position.set(x,.55,z); pil.add(c); const v=candles(1); v.position.set(x,1.1,z); pil.add(v); }
 reg(pil,'pil'); label('Pilares', pil, 1.4).position.set(-2.09,1.4,-.9);
 
 // Ara (triangular, apuntando a Occidente) con sus objetos
@@ -398,7 +405,7 @@ const INFO = {
   cp:['Carta Patente','Carta Patente de la Logia. El plano marca la sigla CP en este sector, sin indicar su soporte.',F],
   ara:['Ara','Sobre ella se encuentran la Espada Flamígera, la Constitución, el Compás y la Escuadra. La disposición de los objetos sobre el Ara no se indica.',F],
   pm:['Piso de Mosaico','Posición aproximada en el suelo del Piso de Mosaico, cuando este no cubre todo el piso del templo.',F],
-  pil:['Pilares','Tres pilares junto al Piso de Mosaico, tal como los dibuja el plano. Su forma y altura no figuran en estas páginas.',F+' (plano)'],
+  pil:['Pilares','Tres pilares junto al Piso de Mosaico, tal como los dibuja el plano. Sobre cada uno, una vela que se enciende con la apertura de los trabajos. Las velas son indicación de la logia: no figuran en estas páginas del manual, como tampoco la forma y altura de los pilares.',F+' (plano) e indicación de la logia'],
   coln:['Columna Norte','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
   cols:['Columna Sur','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
   gradas:['Gradas','El plano muestra tres rectángulos escalonados entre Occidente y Oriente; aquí se interpretan como tres gradas. La altura no se indica.','Interpretación del plano'],
@@ -433,6 +440,8 @@ function apply(){
   for (const [id,v] of [['e0','no'],['e1','sitiales'],['e2','ideal']]) $(id).setAttribute('aria-pressed', st.estrella===v);
   for (const m of lumMats) m.color.set(st.abiertos ? 0xffffff : 0x6a6a66);
   for (const l of lumLights) l.intensity = st.abiertos ? 6 : 0;
+  for (const f of flames) f.visible = f.userData.glow.visible = st.abiertos;
+  for (const l of candleLights) l.intensity = st.abiertos ? 1.5 : 0;
   for (const l of labels) l.visible = st.etiquetas && l.parent.visible;
   $('g1').setAttribute('aria-pressed', st.grado===1); $('g2').setAttribute('aria-pressed', st.grado===2);
   for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ']]) $(id).setAttribute('aria-pressed', st.vista===v);
@@ -463,7 +472,8 @@ function size(){
 }
 const ro = new ResizeObserver(size); ro.observe(stage); size();
 view(st.vista);
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+renderer.setAnimationLoop(t => { if (st.abiertos && !still) flames.forEach((f,i) => { const k = 1 + .18*Math.sin(t*.012 + i*1.7) + .08*Math.sin(t*.031 + i); f.scale.set(1, k, 1); }); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
 }
 </script>
 </body>
