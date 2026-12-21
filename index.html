@@ -118,7 +118,7 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <li>Bóveda celeste: estrellada al Oriente y nublada al Occidente (indicación de la logia). Las constelaciones dibujadas son ilustrativas.</li>
 <li>Signos cardinales: marcados afuera de cada muro, como en un plano.</li>
 <li>Esferas sobre las columnas: globo celeste sobre J y globo terrestre sobre B, según un ritual de Compañero del REAA consultado en la web. No es una regla universal, a confirmar con el ritual del GOFMU.</li>
-<li>Cámara de Reflexión: sus elementos e inscripciones son los habituales en el REAA, no salen de estas páginas del manual. Hay que confirmar con el ritual de la logia cuáles van (por ejemplo, si lleva mercurio además de sal y azufre) y qué frases se escriben en los muros. Su ubicación debajo del Occidente y su tamaño son esquemáticos.</li>
+<li>Cámara de Reflexión: sus elementos e inscripciones son los habituales en el REAA, no salen de estas páginas del manual. Hay que confirmar con el ritual de la logia cuáles van (por ejemplo, si lleva mercurio además de sal y azufre) y qué frases se escriben en los muros. El túnel, la profundidad, el techo a dos aguas y el estilo faraónico son una representación simbólica de este trabajo.</li>
 <li>Velas sobre los tres pilares del Piso de Mosaico: indicación de la logia, no figuran en estas páginas.</li>
 <li>Las velas de los sitiales se encienden con «Trabajos abiertos»: el manual nombra los candelabros pero no dice en qué momento se encienden.</li>
 <li>En la Estrella Flamígera de la pared, que una punta vaya hacia arriba es una elección esquemática, a confirmar.</li>
@@ -479,29 +479,53 @@ const starModes = {};
   reg(b, 'boveda');
 }
 
-// Cámara de Reflexión: bajo tierra, debajo del Occidente, en corte (como una cámara faraónica)
+// Cámara de Reflexión: profunda y separada del templo; se llega por un túnel descendente con escalones,
+// como las cámaras funerarias de los faraones. Se muestra en corte por el eje del túnel.
 const camLabels = [];
 {
-  const VX0 = -7.4, VX1 = -2.6, VY0 = -3.8, VY1 = -0.8, VZ0 = -2.2, DEEP = -4.4;
+  const XL = -14, YD = -10.5;                 // límite oeste del terreno y fondo
+  const VX0 = -2, VX1 = 3, VY0 = -8, VY1 = -5, VZ0 = -2, VZ1 = 2;   // cámara
+  const TW = .6, TH = 2.0;                    // medio ancho y alto del túnel
+  const EX = -13.5, slope = 8 / (VX0 - EX);   // boca del túnel en superficie y pendiente
   const earthT = tex((c,w,h)=>{ const cols=['#6b4a2c','#7a5634','#5e4027','#8a6440','#6f4d2e','#57391f']; let y=0, i=0; while(y<h){ const bh=18+((i*37)%30); c.fillStyle=cols[i%cols.length]; c.fillRect(0,y,w,bh); y+=bh; i++; } c.fillStyle='rgba(0,0,0,.12)'; for(let k=0;k<400;k++){ c.fillRect((k*97)%w,(k*53)%h,3,3); } }, 256, 256);
-  earthT.wrapS = earthT.wrapT = THREE.RepeatWrapping;
+  earthT.wrapS = earthT.wrapT = THREE.RepeatWrapping; earthT.repeat.set(4, 3);
   const stoneT = tex((c,w,h)=>{ c.fillStyle='#b8925c'; c.fillRect(0,0,w,h); const rh=32; for(let r=0;r*rh<h;r++){ const off=(r%2)*40; for(let x=-off;x<w;x+=80){ const v=((r*7+x)%5)*6; c.fillStyle=`rgb(${196-v},${160-v},${105-v})`; c.fillRect(x+2,r*rh+2,76,rh-4); } } }, 256, 256);
   stoneT.wrapS = stoneT.wrapT = THREE.RepeatWrapping;
   const mEarth = new THREE.MeshStandardMaterial({map:earthT, roughness:1});
+  const stoneMat = (rx, ry) => { const t = stoneT.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map:t, roughness:.9, color:0xa08c70}); };
   const g = new THREE.Group();
-  const eb = (x0,x1,y0,y1,z0,z1) => { const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), mEarth); m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); g.add(m); };
-  eb(XW,XE,DEEP,VY0,ZN,ZS); eb(XW,XE,VY1,-.03,ZN,ZS); eb(XW,VX0,VY0,VY1,ZN,ZS); eb(VX1,XE,VY0,VY1,ZN,ZS); eb(VX0,VX1,VY0,VY1,ZN,VZ0);
-  const lining = (w,h,rx,ry,pos,rot) => { const t=stoneT.clone(); t.needsUpdate=true; t.repeat.set(rx,ry); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:t, roughness:.9, color:0xa08c70})); m.position.set(...pos); m.rotation.set(...rot); g.add(m); };
-  const CW = VX1-VX0, CH = VY1-VY0, CD = ZS-VZ0, cx = (VX0+VX1)/2, cy = (VY0+VY1)/2, cz = (VZ0+ZS)/2;
-  lining(CW, CD, 3, 4, [cx, VY0+.01, cz], [-Math.PI/2,0,0]);
-  lining(CW, CD, 3, 4, [cx, VY1-.01, cz], [Math.PI/2,0,0]);
-  lining(CD, CH, 4, 2, [VX0+.01, cy, cz], [0,Math.PI/2,0]);
-  lining(CD, CH, 4, 2, [VX1-.01, cy, cz], [0,-Math.PI/2,0]);
-  lining(CW, CH, 3, 2, [cx, cy, VZ0+.01], [0,0,0]);
+  const bx = (x0,x1,y0,y1,z0,z1,mat) => { const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), mat); m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); g.add(m); return m; };
+  // Terreno (mitad posterior, cortada por el eje del túnel) con el hueco de la cámara
+  const ZB = -TW;
+  bx(XL,XE,YD,VY0,ZN,ZB,mEarth); bx(XL,XE,VY1,-.03,ZN,ZB,mEarth);
+  bx(XL,VX0,VY0,VY1,ZN,ZB,mEarth); bx(VX1,XE,VY0,VY1,ZN,ZB,mEarth); bx(VX0,VX1,VY0,VY1,ZN,VZ0,mEarth);
+  // Cimiento bajo todo el templo (mitad delantera)
+  bx(XW,XE,-1.2,-.03,ZB,ZS,mEarth);
+  // Túnel: escalones descendentes, techo y muro de piedra
+  const N = 22, run = (VX0 - EX) / N, rise = 8 / N, mStep = stoneMat(1, 1);
+  for (let i = 0; i < N; i++){ const x0 = EX + i*run, y1 = -i*rise - rise; bx(x0, x0+run+.02, y1-.25, y1, -TW, TW, mStep); }
+  const xc0 = EX + TH/slope, L = Math.hypot(VX0 - xc0, (VY0+TH) - 0), ang = Math.atan2(-((VY0+TH)), VX0 - xc0);
+  const ceil = new THREE.Mesh(new THREE.BoxGeometry(L, .25, 2*TW+.2), stoneMat(8,1)); ceil.position.set((xc0+VX0)/2, (VY0+TH)/2 + .12, 0); ceil.rotation.z = -ang; g.add(ceil);
+  const wallShape = new THREE.Shape([new THREE.Vector2(EX,0), new THREE.Vector2(xc0,0), new THREE.Vector2(VX0,VY0+TH), new THREE.Vector2(VX0,VY0), new THREE.Vector2(EX,0)]);
+  const ws = new THREE.Mesh(new THREE.ShapeGeometry(wallShape), stoneMat(.25,.25)); ws.material.map.repeat.set(.35,.35); ws.position.z = -TW + .01; g.add(ws);
+  // Portal de entrada en superficie
+  const mPortal = stoneMat(1,2);
+  bx(EX-.5,EX,0,2.4,-TW-.5,-TW,mPortal); bx(EX-.5,EX,0,2.4,TW,TW+.5,mPortal); bx(EX-.6,EX+.1,2.4,2.8,-TW-.6,TW+.6,mPortal);
+  // Cámara: piso, techo, muros y techo a dos aguas de descarga
+  bx(VX0,VX1,VY0-.2,VY0,VZ0,VZ1,stoneMat(3,3));
+  bx(VX0,VX1,VY1,VY1+.2,VZ0,VZ1,stoneMat(3,3));
+  const lin = (w,h,pos,rot,rx,ry) => { const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), stoneMat(rx,ry)); m.position.set(...pos); m.rotation.set(...rot); g.add(m); };
+  lin(VX1-VX0, VY1-VY0, [(VX0+VX1)/2,(VY0+VY1)/2,VZ0+.01],[0,0,0],3,2);
+  lin(VZ1-VZ0, VY1-VY0, [VX1-.01,(VY0+VY1)/2,0],[0,-Math.PI/2,0],3,2);
+  for (const [z0,z1] of [[VZ0,-TW],[TW,VZ1]]) lin(z1-z0, VY1-VY0, [VX0+.01,(VY0+VY1)/2,(z0+z1)/2],[0,Math.PI/2,0],1,2);
+  lin(2*TW, VY1-(VY0+TH), [VX0+.01,(VY1+VY0+TH)/2,0],[0,Math.PI/2,0],1,1);
+  for (const sgn of [-1,1]){ const gb = new THREE.Mesh(new THREE.BoxGeometry(3.2,.35,VZ1-VZ0+.4), stoneMat(3,1)); gb.position.set((VX0+VX1)/2 + sgn*1.25, VY1+.95, 0); gb.rotation.z = -sgn*.55; g.add(gb); }
   reg(g, 'camara');
   const lbl = (text, x, y, z) => { const d=document.createElement('div'); d.className='lbl'; d.textContent=text; const o=new CSS2DObject(d); o.position.set(x,y,z); g.add(o); camLabels.push(o); };
-  lbl('Cámara de Reflexión', cx, VY1+.05, ZS-.3);
-
+  lbl('Cámara de Reflexión', (VX0+VX1)/2, VY1+.25, 1.6);
+  lbl('Túnel de descenso', (EX+VX0)/2 - 1, -3.6, 1);
+  lbl('Entrada', EX-.2, 3.1, 0);
+  const cx = (VX0+VX1)/2;
   const mDark = M(0x2a1d12), mBone = M(0xe8e0c8), mGlass = new THREE.MeshStandardMaterial({color:0xcfe6ff, transparent:true, opacity:.45}), mSand = M(0xd9b56c);
   const TY = VY0 + .75;
   const table = new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.85), mDark); table.position.set(cx, TY-.04, -1.2); g.add(table);
@@ -541,12 +565,12 @@ const camLabels = [];
   const cand = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,10), mWhite); cand.position.set(cx-.4, TY+.11, -1.5); g.add(cand);
   const fl = new THREE.Mesh(new THREE.ConeGeometry(.025,.08,8), mFlame); fl.position.set(cx-.4, TY+.26, -1.5); g.add(fl); flames.push(fl);
   const fg = new THREE.Sprite(new THREE.SpriteMaterial({map:flameGlow, transparent:true, depthWrite:false})); fg.scale.set(.4,.4,1); fg.position.copy(fl.position); g.add(fg); fl.userData.glow = fg; fl.userData.always = true;
-  const cl = new THREE.PointLight(0xffb347, 3, 6); cl.position.set(cx-.4, TY+.5, -1.4); g.add(cl);
+  const cl = new THREE.PointLight(0xffb347, 4, 7); cl.position.set(cx-.4, TY+.5, -1.4); g.add(cl);
   // Guadaña apoyada en el muro este
-  const sc = new THREE.Group(); sc.position.set(VX1-.25, VY0, 1.2); sc.rotation.z = .12;
+  const sc = new THREE.Group(); sc.position.set(VX0+.25, VY0, 1.35); sc.rotation.z = -.12;
   const sh = new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.2,8), M(0x5a3d22)); sh.position.y=1.1; sc.add(sh);
   const bl = new THREE.Mesh(new THREE.TorusGeometry(.45,.03,6,24,Math.PI*.7), M(0xa8adb2)); bl.position.set(0,2.15,-.42); bl.rotation.y=Math.PI/2; bl.scale.set(1,1,.3); sc.add(bl);
-  g.add(sc); lbl('Guadaña', VX1-.3, VY0+2.4, 1.2);
+  g.add(sc); lbl('Guadaña', VX0+.3, VY0+2.4, 1.35);
   // Inscripciones pintadas
   const plaque = (draw, w, h, pos, rot) => { const t=tex(draw, 512, Math.round(512*h/w)); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:.9})); m.position.set(...pos); m.rotation.set(...rot); g.add(m); };
   plaque((c,w,h)=>{ c.fillStyle='#1b130b'; c.font='bold 70px Georgia,serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('V.I.T.R.I.O.L.', w/2, h/2); }, 3.2, .7, [cx, VY0+2.25, VZ0+.03], [0,0,0]);
@@ -560,8 +584,8 @@ const camLabels = [];
     c.beginPath(); c.ellipse(115,-2,9,15,0,0,Math.PI*2); c.fill();
     c.strokeStyle='#2b1d10'; c.lineCap='round'; c.lineWidth=16; for (const [x1,y1,x2,y2] of [[-80,20,-150,-90],[-90,35,-175,-40],[-90,50,-165,20]]){ c.beginPath(); c.moveTo(x1,y1); c.quadraticCurveTo((x1+x2)/2-30,(y1+y2)/2-30,x2,y2); c.stroke(); }
     c.lineWidth=8; for (const x of [-15,25]){ c.beginPath(); c.moveTo(x,100); c.lineTo(x+5,150); c.stroke(); }
-    c.restore(); }, 1.7, 1.7, [VX0+.03, VY0+1.6, -.9], [0,Math.PI/2,0]);
-  lbl('Gallo', VX0+.1, VY0+2.6, -.9);
+    c.restore(); }, 1.7, 1.7, [VX1-.03, VY0+1.6, -.3], [0,-Math.PI/2,0]);
+  lbl('Gallo', VX1-.1, VY0+2.6, -.3);
 }
 
 // Lazos de Amor
@@ -611,7 +635,7 @@ const INFO = {
   cols:['Columna Sur','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
   gradas:['Gradas','El plano muestra tres rectángulos escalonados entre Occidente y Oriente; aquí se interpretan como tres gradas. La altura no se indica.','Interpretación del plano'],
   oriente:['Oriente','Sector elevado donde se ubican el VM, el Secretario y el Orador. El plano no indica si ocupa todo el ancho del templo.','Interpretación del plano'],
-  camara:['Cámara de Reflexión','Bajo tierra, debajo del Occidente, mostrada en corte como una cámara faraónica. Contiene mesa y banco, calavera y tibias, reloj de arena, pan, agua, sal y azufre, papel y pluma, una vela como única luz y una guadaña, con las inscripciones V.I.T.R.I.O.L. y el gallo con «Vigilancia» y «Perseverancia».','Elementos habituales de la Cámara de Reflexión en el REAA; no figuran en las páginas del manual. Confirmar con el ritual de la logia'],
+  camara:['Cámara de Reflexión','Profunda bajo tierra y separada del templo, como las cámaras funerarias de los faraones. Se llega por un túnel con escalones que baja desde una entrada en superficie, al Occidente; todo se muestra en corte por el eje del túnel. Contiene mesa y banco, calavera y tibias, reloj de arena, pan, agua, sal y azufre, papel y pluma, una vela como única luz y una guadaña, con las inscripciones V.I.T.R.I.O.L. y el gallo con «Vigilancia» y «Perseverancia».','Elementos habituales de la Cámara de Reflexión en el REAA; no figuran en las páginas del manual. Confirmar con el ritual de la logia'],
   zodiaco:['Columnas zodiacales','Doce columnas con los signos del zodíaco. La Columna Norte comienza al Oriente con Aries (Aries, Tauro, Géminis, Cáncer, Leo, Virgo hacia el Occidente). En la Columna Sur siguen por orden zodiacal desde el Occidente: Libra, Escorpio, Sagitario, Capricornio, Acuario y Piscis hacia el Oriente.','Indicación de la logia (Aries al Oriente de la Columna Norte); la continuación por orden zodiacal, a confirmar'],
   cardinales:['Signos cardinales','Norte, Sur, Este y Oeste, marcados afuera de cada muro. El Este coincide con el Oriente del templo y el Oeste con el Occidente.','Indicación de la logia'],
   boveda:['Bóveda celeste','Cielo estrellado con constelaciones hacia el Oriente y nublado hacia el Occidente. Se ve desde adentro del templo: usá la vista «Bóveda» o «Desde Occidente». Las constelaciones dibujadas son ilustrativas.','Indicación de la logia; qué constelaciones van, a confirmar'],
@@ -657,7 +681,7 @@ function apply(){
 function view(v){
   st.vista = v;
   if (v === '3d'){ camera.position.set(-3, 12, 17); controls.target.set(0, -.8, 0); }
-  if (v === 'cam'){ camera.position.set(-4.6, -2.2, 4.2); controls.target.set(-5, -2.85, -1); }
+  if (v === 'cam'){ camera.position.set(-5.8, -2.6, 20); controls.target.set(-5.8, -3.9, -.5); }
   if (v === 'plan'){ camera.position.set(0, 60, .01); controls.target.set(0, 0, 0); }
   if (v === 'occ'){ camera.position.set(XW+.6, 1.65, 0); controls.target.set(4, 1.4, 0); }
   if (v === 'bov'){ camera.position.set(-5, 1.5, 0); controls.target.set(2.5, H, 0); }
