@@ -52,7 +52,7 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <span class="lab">Grado</span>
 <div class="seg" id="seg-grado"><button id="g1" aria-pressed="true">1°</button><button id="g2" aria-pressed="false">2°</button></div>
 <span class="lab">Vista</span>
-<div class="seg" id="seg-vista"><button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Planta</button><button id="vocc" aria-pressed="false">Desde Occidente</button></div>
+<div class="seg" id="seg-vista"><button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Planta</button><button id="vocc" aria-pressed="false">Desde Occidente</button><button id="vbov" aria-pressed="false">Bóveda</button></div>
 <span class="lab">Estrella simbólica</span>
 <div class="seg" id="seg-est"><button id="e0" aria-pressed="true">Oculta</button><button id="e1" aria-pressed="false">Sobre los sitiales</button><button id="e2" aria-pressed="false">Ideal</button></div>
 <label class="tg"><input type="checkbox" id="abiertos"> Trabajos abiertos</label>
@@ -114,6 +114,9 @@ header p{margin:6px 0 0;color:var(--soft);font-size:15px}
 <li>No se indica la altura de Delta, Sol, Luna ni Estrella Flamígera, ni cómo van dispuestos los objetos sobre el Ara.</li>
 <li>Los dos nudos que se agregan en 2° grado no se dibujan: el texto que dice dónde van está cortado en la foto.</li>
 <li>La CP figura solo como sigla en el plano: no se indica su soporte.</li>
+<li>Columnas zodiacales: Aries al Oriente de la Columna Norte (indicación de la logia). Que los demás signos sigan por orden zodiacal, Libra a Piscis por la Columna Sur desde el Occidente, es a confirmar; también su forma y altura.</li>
+<li>Bóveda celeste: estrellada al Oriente y nublada al Occidente (indicación de la logia). Las constelaciones dibujadas son ilustrativas.</li>
+<li>Signos cardinales: marcados afuera de cada muro, como en un plano.</li>
 <li>Velas sobre los tres pilares del Piso de Mosaico: indicación de la logia, no figuran en estas páginas.</li>
 <li>Las velas de los sitiales se encienden con «Trabajos abiertos»: el manual nombra los candelabros pero no dice en qué momento se encienden.</li>
 <li>En la Estrella Flamígera de la pared, que una punta vaya hacia arriba es una elección esquemática, a confirmar.</li>
@@ -365,6 +368,68 @@ const starModes = {};
   starModes.ideal = build(Object.keys(S).map(k => { const a = ang[k]*Math.PI/180; return [CX+RX*Math.cos(a), RZ*Math.sin(a), N[k], S[k][0], S[k][2], S[k][1]]; }), true);
 }
 
+// Columnas zodiacales: Columna Norte desde el Oriente con Aries; sigue por orden zodiacal
+{
+  const signs = [['♈','Aries'],['♉','Tauro'],['♊','Géminis'],['♋','Cáncer'],['♌','Leo'],['♍','Virgo'],['♎','Libra'],['♏','Escorpio'],['♐','Sagitario'],['♑','Capricornio'],['♒','Acuario'],['♓','Piscis']];
+  const xs = [7.3, 4.52, 1.74, -1.04, -3.82, -6.6];
+  const mZ = M(0xd9d4c7);
+  const g = new THREE.Group();
+  signs.forEach(([sym, name], i) => {
+    const north = i < 6;
+    const x = north ? xs[i] : xs[11 - i];
+    const z = north ? ZN + .02 : ZS - .02;
+    const dir = north ? 1 : -1;
+    const yb = x > 5.5 ? PLAT : 0;
+    const hgt = 3.05 - yb;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, hgt, 20, 1, false, -Math.PI/2, Math.PI), mZ);
+    col.position.set(x, yb + hgt/2, z); if (!north) col.rotation.y = Math.PI; g.add(col);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.5, .12, .22), mZ); cap.position.set(x, 3.11, z + .09*dir); g.add(cap);
+    const t = tex((c,w,h)=>{ c.fillStyle='#f3efe4'; c.fillRect(0,0,w,h); c.strokeStyle='#8a7a55'; c.lineWidth=6; c.strokeRect(4,4,w-8,h-8); c.fillStyle='#5b3d0c'; c.textAlign='center'; c.textBaseline='middle'; c.font='bold 110px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif'; c.fillText(sym + '\uFE0E', w/2, h*.42); c.font='600 30px Arial,sans-serif'; c.fillText(name, w/2, h*.84); }, 192, 224);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(.46, .54), new THREE.MeshBasicMaterial({map:t}));
+    pl.position.set(x, 3.48, z + .03*dir); if (!north) pl.rotation.y = Math.PI; g.add(pl);
+  });
+  reg(g, 'zodiaco');
+  label('Columnas zodiacales', g, 0).position.set(-1.04, 3.9, ZN + .3);
+}
+
+// Signos cardinales (afuera de cada muro, como en un plano)
+{
+  const g = new THREE.Group();
+  for (const [L, word, x, z] of [['N','Norte',0,ZN-1.3],['S','Sur',0,ZS+1.3],['E','Este',XE+1.4,0],['O','Oeste',XW-1.4,0]]){
+    const t = tex((c,w,h)=>{ c.fillStyle='#111'; c.beginPath(); c.arc(w/2,h/2,w/2-4,0,Math.PI*2); c.fill(); c.fillStyle='#fff'; c.font='bold 150px Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(L, w/2, h/2+8); }, 256, 256);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:t, transparent:true}));
+    m.rotation.x = -Math.PI/2; m.position.set(x, .02, z); g.add(m);
+    const d = document.createElement('div'); d.className = 'lbl'; d.textContent = word;
+    const o = new CSS2DObject(d); o.position.set(x + (x > 0 ? .9 : x < 0 ? -.9 : 0), .05, z + (x !== 0 ? 0 : z > 0 ? .8 : -.8)); g.add(o); labels.push(o);
+  }
+  reg(g, 'cardinales');
+}
+
+// Bóveda celeste: estrellada al Oriente, nublada al Occidente (visible desde adentro)
+{
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const t = tex((c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#a9b1ba'); gr.addColorStop(.38, '#7d8a9c'); gr.addColorStop(.6, '#1d2c52'); gr.addColorStop(1, '#07112a');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++){ const x = w * Math.sqrt(rnd()); const y = h * rnd(); const k = (x / w - .35) / .65; if (k <= 0 || rnd() > k) continue; const r = rnd() < .08 ? 2.6 : rnd() * 1.6 + .5; c.fillStyle = `rgba(255,255,240,${.5 + .5 * rnd()})`; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    for (let i = 0; i < 70; i++){ const x = w * .52 * Math.pow(rnd(), .8) - 60, y = h * rnd(), r = 70 + rnd() * 150; const g2 = c.createRadialGradient(x, y, 0, x, y, r); const a = .55 * (1 - Math.max(0, x) / (w * .55)); g2.addColorStop(0, `rgba(245,246,248,${a})`); g2.addColorStop(.6, `rgba(225,228,233,${a * .5})`); g2.addColorStop(1, 'rgba(220,224,230,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    const cons = [
+      [[1290,170],[1360,150],[1420,175],[1490,210],[1500,280],[1430,300],[1395,250]],
+      [[1640,420],[1600,500],[1560,565],[1600,580],[1640,590],[1655,520],[1700,640]],
+      [[1780,700],[1800,820],[1745,760],[1855,760]],
+      [[1350,560],[1380,610],[1400,660],[1450,700],[1500,720],[1540,700],[1560,660]]
+    ];
+    const links = [[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]], [[0,1],[1,2],[2,3],[3,4],[4,1],[2,6],[4,5]], [[0,1],[2,3]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]]];
+    c.strokeStyle = 'rgba(190,210,255,.55)'; c.lineWidth = 2.2;
+    cons.forEach((pts, k) => { links[k].forEach(([a, b]) => { c.beginPath(); c.moveTo(...pts[a]); c.lineTo(...pts[b]); c.stroke(); }); pts.forEach(([x, y]) => { c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); }); });
+    for (let i = 0; i < 7; i++){ c.fillStyle = '#eef4ff'; c.beginPath(); c.arc(1130 + 18 * Math.cos(i), 820 + 14 * Math.sin(i * 1.7), 3.2, 0, Math.PI * 2); c.fill(); }
+  }, 2048, 1024);
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, ZS - ZN), new THREE.MeshBasicMaterial({map: t}));
+  b.rotation.x = Math.PI / 2; b.position.set(0, H - .01, 0);
+  reg(b, 'boveda');
+}
+
 // Lazos de Amor
 {
   const y = H-.25, xw = XW+.1, xe = XE-.1, zn = ZN+.1, zs = ZS-.1;
@@ -410,6 +475,9 @@ const INFO = {
   cols:['Columna Sur','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
   gradas:['Gradas','El plano muestra tres rectángulos escalonados entre Occidente y Oriente; aquí se interpretan como tres gradas. La altura no se indica.','Interpretación del plano'],
   oriente:['Oriente','Sector elevado donde se ubican el VM, el Secretario y el Orador. El plano no indica si ocupa todo el ancho del templo.','Interpretación del plano'],
+  zodiaco:['Columnas zodiacales','Doce columnas con los signos del zodíaco. La Columna Norte comienza al Oriente con Aries (Aries, Tauro, Géminis, Cáncer, Leo, Virgo hacia el Occidente). En la Columna Sur siguen por orden zodiacal desde el Occidente: Libra, Escorpio, Sagitario, Capricornio, Acuario y Piscis hacia el Oriente.','Indicación de la logia (Aries al Oriente de la Columna Norte); la continuación por orden zodiacal, a confirmar'],
+  cardinales:['Signos cardinales','Norte, Sur, Este y Oeste, marcados afuera de cada muro. El Este coincide con el Oriente del templo y el Oeste con el Occidente.','Indicación de la logia'],
+  boveda:['Bóveda celeste','Cielo estrellado con constelaciones hacia el Oriente y nublado hacia el Occidente. Se ve desde adentro del templo: usá la vista «Bóveda» o «Desde Occidente». Las constelaciones dibujadas son ilustrativas.','Indicación de la logia; qué constelaciones van, a confirmar'],
   lazos:['Lazos de Amor','Cuerda que rodea todo el Templo, próxima al techo, abierta sobre el costado de Occidente y terminada en dos borlas que caen rodeando las puertas (detrás de las Columnas). En 1° grado lleva tres nudos en forma de ocho acostado: al centro del Oriente y de cada columna, Norte y Sur. En 2° grado se agregan dos nudos, uno en cada columna; dónde van exactamente no se lee en la foto, por eso no se dibujan.',F],
 };
 
@@ -444,15 +512,18 @@ function apply(){
   for (const l of candleLights) l.intensity = st.abiertos ? 1.5 : 0;
   for (const l of labels) l.visible = st.etiquetas && l.parent.visible;
   $('g1').setAttribute('aria-pressed', st.grado===1); $('g2').setAttribute('aria-pressed', st.grado===2);
-  for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ']]) $(id).setAttribute('aria-pressed', st.vista===v);
+  for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ'],['vbov','bov']]) $(id).setAttribute('aria-pressed', st.vista===v);
   $('abiertos').checked = st.abiertos; $('etiquetas').checked = st.etiquetas;
   if (sel.visible) sel.update();
 }
 function view(v){
   st.vista = v;
   if (v === '3d'){ camera.position.set(-3, 13, 14); controls.target.set(0, .5, 0); }
-  if (v === 'plan'){ camera.position.set(0, 24, .01); controls.target.set(0, 0, 0); }
+  if (v === 'plan'){ camera.position.set(0, 60, .01); controls.target.set(0, 0, 0); }
   if (v === 'occ'){ camera.position.set(XW+.6, 1.65, 0); controls.target.set(4, 1.4, 0); }
+  if (v === 'bov'){ camera.position.set(-5, 1.5, 0); controls.target.set(2.5, H, 0); }
+  camera.zoom = v === 'plan' ? 2.4 : 1; camera.updateProjectionMatrix();
+  controls.maxPolarAngle = v === 'bov' ? Math.PI - .05 : Math.PI/2 - 0.02;
   controls.update(); apply();
 }
 $('g1').addEventListener('click', () => { st.grado = 1; st.estrella = 'no'; apply(); });
@@ -463,6 +534,7 @@ $('g2').addEventListener('click', () => { st.grado = 2; apply(); });
 $('v3d').addEventListener('click', () => view('3d'));
 $('vplan').addEventListener('click', () => view('plan'));
 $('vocc').addEventListener('click', () => view('occ'));
+$('vbov').addEventListener('click', () => view('bov'));
 $('abiertos').addEventListener('change', e => { st.abiertos = e.target.checked; apply(); });
 $('etiquetas').addEventListener('change', e => { st.etiquetas = e.target.checked; apply(); });
 
