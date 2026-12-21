@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Templo REAA en 3D</title>
+<meta name="claude:search" content="Maqueta 3D interactiva de la disposición de un templo masónico del Rito Escocés Antiguo y Aceptado en primer y segundo grado, reconstruida a partir de un plano y su leyenda. Se puede girar, ver en planta o desde la entrada, cambiar de grado, encender las luces de apertura y tocar cada elemento para leer su descripción. Estilo de dibujo arquitectónico sobrio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mid:light-dark(#d8d8d4,#2c2c2a);--soft:light-dark(#5a5a57,#a9a9a5);--acc:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:500;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px 0 12px}
+header h1{font-size:clamp(28px,4.5vw,44px)}
+header p{margin:6px 0 0;color:var(--soft);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 0 14px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tg:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.tg{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:#111}
+.lab{font-size:13px;color:var(--soft);margin-right:-8px}
+</style>
+<div class="wrap">
+<header>
+<h1>Templo REAA · GOFMU</h1>
+<p>Decoración del Templo en 1° y 2° Grado, según el <i>Manual Básico del Compañero Masón (REAA)</i>, 3a. edición, abril de 2019, p. 13.</p>
+</header>
+<div class="bar">
+<span class="lab">Grado</span>
+<div class="seg" id="seg-grado"><button id="g1" aria-pressed="true">1°</button><button id="g2" aria-pressed="false">2°</button></div>
+<span class="lab">Vista</span>
+<div class="seg" id="seg-vista"><button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Planta</button><button id="vocc" aria-pressed="false">Desde Occidente</button></div>
+<span class="lab">Estrella simbólica</span>
+<div class="seg" id="seg-est"><button id="e0" aria-pressed="true">Oculta</button><button id="e1" aria-pressed="false">Sobre los sitiales</button><button id="e2" aria-pressed="false">Ideal</button></div>
+<label class="tg"><input type="checkbox" id="abiertos"> Trabajos abiertos</label>
+<label class="tg"><input type="checkbox" id="etiquetas" checked> Etiquetas</label>
+</div>
+</div>
+
+<style>
+.stage{position:relative;height:min(68vh,640px);min-height:380px;background:#e7e7e3;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.stage canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{font:500 12px/1.2 "Hanken Grotesk",sans-serif;color:#111;background:rgba(255,255,255,.88);padding:2px 6px;border-radius:3px;white-space:nowrap}
+.lbl.big{font-size:13px;font-weight:700;background:transparent;text-transform:none}
+.lbl.pend{border:1px dashed #b00}
+#card{position:absolute;left:12px;bottom:12px;max-width:min(380px,calc(100% - 24px));background:#fff;color:#111;border:1.5px solid #111;border-radius:8px;padding:12px 14px 12px;font-size:15px;line-height:1.45;display:none}
+#card h2{font-size:18px;font-weight:700;margin:0 0 4px;padding-right:36px}
+#card p{margin:4px 0 0}
+#card .src{font-size:13px;color:#555;margin-top:8px}
+#card .src b{background:var(--acc);color:#111;padding:0 4px;font-weight:500}
+#cerrar{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:transparent;font-size:22px;cursor:pointer;color:#111}
+#hint{position:absolute;right:12px;top:10px;font-size:13px;color:#444;background:rgba(255,255,255,.8);padding:2px 8px;border-radius:4px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#444;font-size:15px}
+</style>
+<div class="stage" id="stage">
+<div id="load">Cargando el templo…</div>
+<div id="labels"></div>
+<div id="hint">Arrastrá para girar · tocá un elemento</div>
+<div id="card" role="dialog" aria-live="polite"><button id="cerrar" aria-label="Cerrar">×</button><h2 id="ct"></h2><p id="cd"></p><p class="src" id="cs"></p></div>
+</div>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;padding:28px 0 48px}
+.notes h2{font-size:24px;margin-bottom:10px}
+.notes ul{margin:0;padding-left:20px}
+.notes li{margin:6px 0}
+.notes .x h2::after{content:"";display:inline-block;width:14px;height:14px;background:var(--acc);margin-left:10px;vertical-align:2px}
+</style>
+<div class="wrap notes">
+<section>
+<h2>Tomado del manual</h2>
+<ul>
+<li>Ubicación de todos los sitiales según el plano: VM al Oriente; 1° Vigilante en el ángulo noroeste; 2° Vigilante en la Columna Sur; Hospitalario y Secretario al norte; Tesorero y Orador al sur; Experto y Maestro de Ceremonias junto a las gradas; Guarda Templo junto a la puerta.</li>
+<li>Columna B al norte y J al sur, a la entrada; Estrella Flamígera junto a B (aparece en 2° grado).</li>
+<li>Ara frente a las gradas, con Espada Flamígera, Constitución, Compás y Escuadra; Carta Patente (CP) marcada en ese sector.</li>
+<li>Piso de Mosaico (posición aproximada) con tres pilares, tal como los dibuja el plano.</li>
+<li>Delta, Sol y Luna al Oriente, que se encienden a la apertura de los trabajos. En el plano la S está al norte y la L al sur (la L se lee parcialmente en la foto).</li>
+<li>Candelabro de tres bujías y mallete del VM; candelabro de una bujía y mallete de cada Vigilante; en 2° grado, una bujía más en los pupitres del Secretario y del Orador (cinco luces).</li>
+<li>Lazos de Amor: cuerda junto al techo, abierta al Occidente, con dos borlas junto a la puerta y, en 1° grado, tres nudos en forma de ocho acostado (Oriente, Columna Norte y Columna Sur).</li>
+<li>Asientos de las columnas: los mismos que dibuja el plano (semicírculos).</li>
+</ul>
+</section>
+<section class="x">
+<h2>Esquemático o a confirmar</h2>
+<ul>
+<li>Las medidas son proporciones tomadas del plano fotografiado, no medidas reales.</li>
+<li>Las alturas (paredes, columnas J y B, pilares, gradas) no figuran en estas páginas.</li>
+<li>Formas y colores de columnas, pilares, mesas y sillas: genéricos.</li>
+<li>Los tres rectángulos escalonados del plano se interpretaron como tres gradas. No se indica si el Oriente elevado ocupa todo el ancho.</li>
+<li>No se indica la altura de Delta, Sol, Luna ni Estrella Flamígera, ni cómo van dispuestos los objetos sobre el Ara.</li>
+<li>Los dos nudos que se agregan en 2° grado no se dibujan: el texto que dice dónde van está cortado en la foto.</li>
+<li>La CP figura solo como sigla en el plano: no se indica su soporte.</li>
+<li>En la Estrella Flamígera de la pared, que una punta vaya hacia arriba es una elección esquemática, a confirmar.</li>
+<li><b>Estrella simbólica</b> (2° grado): es una interpretación de este trabajo y no figura en el manual. Sus puntas son el VM, los Vigilantes, el Secretario y el Orador. «Sobre los sitiales» usa sus posiciones exactas; «Ideal» es una estrella de puntas parejas con una punta al Oriente.</li>
+</ul>
+</section>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const st = Object.assign({grado:1, abiertos:false, etiquetas:true, vista:'3d', estrella:'no'},window.claude?.hot?.data || {});
+window.claude?.hot?.snapshot?.(() => st);
+
+// Dimensiones esquemáticas (proporciones del plano). X: Occidente(-) → Oriente(+). Z: Norte(-) → Sur(+)
+const XW=-8.2, XE=8.2, ZN=-4.95, ZS=4.95, H=4, PLAT=0.45;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe7e7e3);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const lr = new CSS2DRenderer({element:$('labels')});
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI/2 - 0.02;
+$('load').remove();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a95, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-6, 14, 8); scene.add(sun);
+
+const M = c => new THREE.MeshStandardMaterial({color:c, roughness:.8});
+const mBlack=M(0x1b1b1b), mGray=M(0x8c8c88), mBrown=M(0x7a3b22), mStep=M(0xcfcfca), mCol=M(0x3b3b39), mWhite=M(0xf5f3ea);
+const mFlame = new THREE.MeshBasicMaterial({color:0xffb020});
+
+const pickables = [];
+const labels = [];
+const g2only = [];
+function label(text, obj, y, cls){
+  const d = document.createElement('div'); d.className = 'lbl ' + (cls||''); d.textContent = text;
+  const o = new CSS2DObject(d); o.position.set(0, y, 0); obj.add(o); labels.push(o); return o;
+}
+function reg(obj, key){ obj.userData.key = key; pickables.push(obj); scene.add(obj); return obj; }
+function at(obj, x, y, z){ obj.position.set(x, y, z); return obj; }
+const rotTo = (dx, dz) => Math.atan2(dx, dz);
+
+// Piso y paredes
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(XE-XW, ZS-ZN), M(0xf4f4f1));
+floor.rotation.x = -Math.PI/2; scene.add(floor);
+const mWall = new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.28, depthWrite:false, side:THREE.DoubleSide});
+function wall(x0,x1,z0,z1,y0,y1){ const m=new THREE.Mesh(new THREE.BoxGeometry(Math.max(x1-x0,.08),y1-y0,Math.max(z1-z0,.08)), mWall); m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); scene.add(m); }
+wall(XW,XE,ZN,ZN,0,H); wall(XW,XE,ZS,ZS,0,H); wall(XE,XE,ZN,ZS,0,H);
+wall(XW,XW,ZN,-0.9,0,H); wall(XW,XW,0.9,ZS,0,H); wall(XW,XW,-0.9,0.9,2.6,H);
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(XE-XW,H,ZS-ZN)), new THREE.LineBasicMaterial({color:0x777772}));
+edges.position.y = H/2; scene.add(edges);
+
+// Puerta (hojas abiertas hacia adentro, como en el plano)
+for (const s of [-1, 1]) {
+  const p = new THREE.Group(); p.position.set(XW, 0, 0.9*s);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(.05, 2.5, .88), mGray); leaf.position.set(0, 1.25, -0.44*s);
+  p.add(leaf); p.rotation.y = 0.6*s; scene.add(p);
+}
+
+// Gradas y Oriente
+function box(x0,x1,z0,z1,h,mat){ const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,h,z1-z0),mat); m.position.set((x0+x1)/2,h/2,(z0+z1)/2); return m; }
+const gradas = new THREE.Group();
+gradas.add(box(4.4,4.75,-3.0,2.85,.15,mStep), box(4.75,5.1,-2.85,2.7,.30,mStep), box(5.1,5.5,-2.6,2.4,.45,mStep));
+reg(gradas,'gradas'); label('Gradas', gradas, .8).position.set(4.95, .8, 2.2);
+const oriente = box(5.5,XE-.05,ZN+.05,ZS-.05,PLAT,mStep); reg(oriente,'oriente');
+const lo = label('ORIENTE', oriente, .9, 'big'); lo.position.set(7.4-6.85, .9, -4.2);
+const occ = new THREE.Group(); at(occ, -7.7, .1, 4.3); scene.add(occ); label('OCCIDENTE', occ, 0, 'big');
+
+// Mobiliario
+function chair(x, z, rot, mat, y0=0){
+  const g = new THREE.Group();
+  const s = new THREE.Mesh(new THREE.BoxGeometry(.42,.06,.42), mat); s.position.y = .44;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.42,.5,.06), mat); b.position.set(0,.72,-.19);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(.36,.42,.36), mat); l.position.y = .21; l.scale.set(1,1,1);
+  g.add(s,b,l); g.position.set(x,y0,z); g.rotation.y = rot; return g;
+}
+function candles(n){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.04,16), mCol); base.position.y = .02; g.add(base);
+  for (let i=0;i<n;i++){
+    const x = (i-(n-1)/2)*.12;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.22,10), mWhite); c.position.set(x,.15,0);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.022,.07,8), mFlame); f.position.set(x,.3,0);
+    g.add(c,f);
+  }
+  return g;
+}
+function mallet(){
+  const g = new THREE.Group();
+  const h = new THREE.Mesh(new THREE.BoxGeometry(.16,.07,.07), M(0x6b4a2b)); h.position.y = .035;
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.22,8), M(0x6b4a2b)); s.rotation.x = Math.PI/2; s.position.set(0,.035,.14);
+  g.add(h,s); return g;
+}
+function triTable(r, h, dx, dz, mat){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,3), mat); m.rotation.y = rotTo(dx,dz); m.position.y = h/2; return m; }
+
+// Oficial con mesa triangular: mesa apuntando a (dx,dz), silla detrás
+function officer(key, name, x, z, dx, dz, y0=0, extra){
+  const g = new THREE.Group(); g.position.set(x, y0, z);
+  g.add(triTable(.45, .75, dx, dz, mBlack));
+  g.add(chair(-dx*.65, -dz*.65, rotTo(dx,dz), mBlack));
+  if (extra) extra(g);
+  reg(g, key); label(name, g, 1.35);
+  return g;
+}
+const onTable = (o, x=0, z=0) => (o.position.set(x, .75, z), o);
+
+officer('v1','1° Vig.', -6.1, -3.35, 1, 0, 0, g => { g.add(onTable(candles(1), .05, -.12)); g.add(onTable(mallet(), .05, .14)); });
+officer('v2','2° Vig.', -1.22, 2.6, 0, -1, 0, g => { g.add(onTable(candles(1), -.12, -.05)); g.add(onTable(mallet(), .14, -.05)); });
+officer('hos','Hosp.', 3.78, -3.5, 0, 1);
+officer('sec','Secr.', 5.68, -3.45, 0, 1, PLAT, g => { const c = onTable(candles(1), 0, .02); g.add(c); g2only.push(c); });
+officer('tes','Tes.', 4.03, 3.5, 0, -1);
+officer('or','Or.', 5.93, 3.3, 0, -1, PLAT, g => { const c = onTable(candles(1), 0, -.02); g.add(c); g2only.push(c); });
+
+// Venerable Maestro (mesa rectangular)
+{
+  const g = new THREE.Group(); g.position.set(6.38, PLAT, 0);
+  const t = new THREE.Mesh(new THREE.BoxGeometry(.9,.78,2.35), mBlack); t.position.y = .39; g.add(t);
+  g.add(chair(.82, 0, rotTo(-1,0), mBlack));
+  const c = candles(3); c.position.set(-.15,.78,-.5); g.add(c);
+  const m = mallet(); m.position.set(-.15,.78,.4); m.rotation.y = Math.PI/2; g.add(m);
+  reg(g,'vm'); label('VM', g, 1.5);
+}
+
+// Oficiales sin mesa (semicírculo gris)
+for (const [key,name,x,z,dx,dz] of [['exp','Exp.',3.23,-3.25,0,1],['mdc','M. de C.',3.53,2.8,0,-1],['gt','GT',-7.17,0,1,0]]){
+  const g = chair(x, z, rotTo(dx,dz), mGray); reg(g,key); label(name, g, 1.3);
+}
+
+// Columnas Norte y Sur (asientos tal como en el plano)
+const xs10 = [560,645,730,815,900,980,1065,1145,1220,1290].map(p => (p-1067)/100);
+const colN = new THREE.Group(), colS = new THREE.Group();
+for (const x of xs10){ colN.add(chair(x,-4.0,0,mBrown), chair(x,-2.8,0,mBrown)); colS.add(chair(x,4.45,Math.PI,mBrown)); }
+for (const p of [545,640,725,810,1055,1140,1220,1290]) colS.add(chair((p-1067)/100,3.05,Math.PI,mBrown));
+reg(colN,'coln'); reg(colS,'cols');
+const ln = label('Columna Norte', colN, .1, 'big'); ln.position.set(-1.4,.1,-3.4);
+const ls = label('Columna Sur', colS, .1, 'big'); ls.position.set(-1.4,.1,3.75);
+
+// Columnas J y B
+for (const [k,x,z] of [['b',-6.57,-1.9],['j',-6.57,2.45]]){
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,3,24), mCol); c.position.set(x,1.5,z);
+  reg(c,'jb'); label(k.toUpperCase(), c, 1.8);
+}
+
+// Texturas dibujadas
+function tex(draw, w=256, h=256){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d'),w,h); const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t; }
+const checker = tex((c,w,h)=>{ const nx=12, ny=10; for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){ c.fillStyle=(i+j)%2?'#111':'#f2f2f2'; c.fillRect(i*w/nx,j*h/ny,w/nx+1,h/ny+1);} });
+const deltaT = tex((c,w,h)=>{ c.fillStyle='#e8b923'; c.beginPath(); c.moveTo(w/2,18); c.lineTo(w-14,h-30); c.lineTo(14,h-30); c.closePath(); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.ellipse(w/2,h*.6,40,22,0,0,Math.PI*2); c.fill(); c.fillStyle='#222'; c.beginPath(); c.arc(w/2,h*.6,14,0,Math.PI*2); c.fill(); });
+const solT = tex((c,w,h)=>{ c.translate(w/2,h/2); c.fillStyle='#f0b429'; for(let i=0;i<16;i++){ c.rotate(Math.PI/8); c.beginPath(); c.moveTo(-10,60); c.lineTo(0,122); c.lineTo(10,60); c.fill(); } c.beginPath(); c.arc(0,0,64,0,Math.PI*2); c.fill(); });
+const lunaT = tex((c,w,h)=>{ c.fillStyle='#e9eef5'; c.beginPath(); c.arc(w/2,h/2,100,0,Math.PI*2); c.fill(); c.globalCompositeOperation='destination-out'; c.beginPath(); c.arc(w/2+52,h/2-20,92,0,Math.PI*2); c.fill(); });
+const efT = tex((c,w,h)=>{ c.translate(w/2,h/2); c.fillStyle='#f3c623'; c.beginPath(); for(let i=0;i<10;i++){ const r=i%2?50:120, a=-Math.PI/2+i*Math.PI/5; c.lineTo(Math.cos(a)*r,Math.sin(a)*r);} c.closePath(); c.fill(); c.fillStyle='#111'; c.font='bold 70px Georgia,serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('G',0,6); });
+
+// Piso de Mosaico y pilares
+const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.25), new THREE.MeshStandardMaterial({map:checker}));
+pm.rotation.x = -Math.PI/2; pm.position.set(-1.22,.012,-.03); reg(pm,'pm'); label('PM', pm, -.1).position.set(0,0,.25);
+const pil = new THREE.Group();
+for (const [x,z] of [[-2.09,-.9],[-1.97,.55],[-.45,.55]]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,16), mCol); c.position.set(x,.55,z); pil.add(c); }
+reg(pil,'pil'); label('Pilares', pil, 1.4).position.set(-2.09,1.4,-.9);
+
+// Ara (triangular, apuntando a Occidente) con sus objetos
+{
+  const g = new THREE.Group(); g.position.set(2.68, 0, 0);
+  g.add(triTable(.55, .9, -1, 0, mBlack));
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.28,.06,.2), M(0x7a1f1f)); book.position.set(.08,.93,0);
+  const sq = new THREE.Group(); sq.add(at(new THREE.Mesh(new THREE.BoxGeometry(.2,.01,.025), mGray),.0,0,-.09), at(new THREE.Mesh(new THREE.BoxGeometry(.025,.01,.2), mGray),-.09,0,0)); sq.position.set(.08,.965,0);
+  const comp = new THREE.Group(); for (const s of [-1,1]){ const a=new THREE.Mesh(new THREE.BoxGeometry(.2,.012,.02), M(0xb8a04a)); a.rotation.y = .35*s; a.position.set(.0,0,.035*s); comp.add(a);} comp.position.set(.1,.975,0);
+  const sword = new THREE.Mesh(new THREE.BoxGeometry(.04,.015,.62), M(0xbfc3c7)); sword.position.set(-.22,.91,0);
+  g.add(book, sq, comp, sword);
+  reg(g,'ara'); label('Ara', g, 1.35);
+}
+// Carta Patente (solo marcada en el plano)
+{ const m = new THREE.Mesh(new THREE.RingGeometry(.12,.17,32), mBlack); m.rotation.x=-Math.PI/2; m.position.set(3.83,.013,-.3); reg(m,'cp'); label('CP', m, .4); }
+
+// Delta, Sol y Luna (pared de Oriente)
+const lumMats = [], lumLights = [];
+for (const [key,name,t,z,s] of [['d','Delta',deltaT,0,1.3],['s','Sol',solT,-2.65,1.1],['l','Luna',lunaT,2.0,1.0]]){
+  const mat = new THREE.MeshBasicMaterial({map:t, transparent:true}); lumMats.push(mat);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(s,s), mat); m.position.set(XE-.08, 2.9, z); m.rotation.y = -Math.PI/2;
+  const pl = new THREE.PointLight(0xffd27a, 0, 6); pl.position.set(XE-.6, 2.9, z); scene.add(pl); lumLights.push(pl);
+  reg(m,key); label(name, m, .85);
+}
+
+// Estrella Flamígera (2° grado), junto a B, al Occidente
+{
+  const mat = new THREE.MeshBasicMaterial({map:efT, transparent:true, side:THREE.DoubleSide});
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1,1), mat); m.position.set(XW+.12, 2.7, -2.4); m.rotation.y = Math.PI/2;
+  reg(m,'ef'); label('E.F.', m, .75); g2only.push(m);
+}
+
+// Estrella simbólica (capa interpretativa, no figura en el manual)
+const starModes = {};
+{
+  const Y = 2.3;
+  const glowT = tex((c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); g.addColorStop(0,'rgba(255,220,120,1)'); g.addColorStop(.35,'rgba(255,190,60,.55)'); g.addColorStop(1,'rgba(255,170,40,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); });
+  const gT = tex((c,w,h)=>{ c.fillStyle='#fff'; c.beginPath(); c.arc(w/2,h/2,110,0,Math.PI*2); c.fill(); c.fillStyle='#111'; c.font='bold 170px Georgia,serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('G',w/2,h/2+10); });
+  const mStar = new THREE.MeshStandardMaterial({color:0xe8b923, emissive:0x7a5600, roughness:.4, metalness:.3, transparent:true, opacity:.6, side:THREE.DoubleSide, depthWrite:false});
+  const mEdge = new THREE.MeshBasicMaterial({color:0xffc21a});
+  const mBeam = new THREE.MeshBasicMaterial({color:0xffc21a, transparent:true, opacity:.45});
+  const inter = (a,b,c,d) => { const den=(a.x-b.x)*(c.y-d.y)-(a.y-b.y)*(c.x-d.x); const t=((a.x-c.x)*(c.y-d.y)-(a.y-c.y)*(c.x-d.x))/den; return new THREE.Vector2(a.x+t*(b.x-a.x), a.y+t*(b.y-a.y)); };
+  // tips: [x, z, nombre, y del sitial donde baja el haz, x/z del sitial]
+  function build(tips, tipLabels){
+    const g = new THREE.Group();
+    const cx = tips.reduce((s,t)=>s+t[0],0)/5, cz = tips.reduce((s,t)=>s+t[1],0)/5;
+    tips = [...tips].sort((a,b)=>Math.atan2(a[1]-cz,a[0]-cx)-Math.atan2(b[1]-cz,b[0]-cx));
+    const P = tips.map(t => new THREE.Vector2(t[0], -t[1]));
+    const out = [], inn = [];
+    for (let i=0;i<5;i++){ const v = inter(P[i],P[(i+2)%5],P[(i+1)%5],P[(i+4)%5]); out.push(P[i], v); inn.push(v); }
+    const shape = new THREE.Shape(out);
+    const geo = new THREE.ExtrudeGeometry(shape, {depth:.06, bevelEnabled:true, bevelThickness:.03, bevelSize:.03, bevelSegments:2});
+    const m = new THREE.Mesh(geo, mStar); m.rotation.x = -Math.PI/2; m.position.y = Y; g.add(m);
+    for (let i=0;i<5;i++){
+      const a = new THREE.Vector3(P[i].x, Y+.05, -P[i].y), b = new THREE.Vector3(P[(i+2)%5].x, Y+.05, -P[(i+2)%5].y);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a,b), 1, .035, 6, false), mEdge));
+    }
+    for (const t of tips){
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({map:glowT, depthWrite:false, transparent:true})); s.scale.set(1.3,1.3,1); s.position.set(t[0], Y+.05, t[1]); g.add(s);
+      const top = new THREE.Vector3(t[0], Y, t[1]), bot = new THREE.Vector3(t[3], t[4]+.8, t[5]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(top,bot), 1, .02, 6, false), mBeam));
+      if (tipLabels){ const d = document.createElement('div'); d.className='lbl'; d.textContent = t[2];
+      const o = new CSS2DObject(d); o.position.set(t[0], Y+.55, t[1]); g.add(o); labels.push(o); }
+    }
+    const ic = inn.reduce((s,v)=>s.add(v), new THREE.Vector2()).multiplyScalar(.2);
+    const gs = new THREE.Sprite(new THREE.SpriteMaterial({map:gT, transparent:true})); gs.scale.set(.75,.75,1); gs.position.set(ic.x, Y+.4, -ic.y); g.add(gs);
+    const gg = new THREE.Sprite(new THREE.SpriteMaterial({map:glowT, depthWrite:false, transparent:true})); gg.scale.set(2.4,2.4,1); gg.position.copy(gs.position); g.add(gg);
+    g.visible = false; reg(g,'estrella'); return g;
+  }
+  // Sitiales según el plano: [x, z, nombre, x sitial, y mesa, z sitial]
+  const S = { vm:[6.38,0,PLAT], v1:[-6.1,-3.35,0], v2:[-1.22,2.6,0], sec:[5.68,-3.45,PLAT], or:[5.93,3.3,PLAT] };
+  const N = { vm:'VM', v1:'1° Vig.', v2:'2° Vig.', sec:'Secr.', or:'Or.' };
+  starModes.sitiales = build(Object.keys(S).map(k => [S[k][0], S[k][1], N[k], S[k][0], S[k][2], S[k][1]]), false);
+  // Ideal: punta al Oriente (VM); Secr. al NE, Or. al SE, 1° Vig. al NO, 2° Vig. al SO; estirada a lo largo del templo
+  const RX = 7.4, RZ = 4.6, CX = 0;
+  const ang = { vm:0, sec:-72, or:72, v1:-144, v2:144 };
+  starModes.ideal = build(Object.keys(S).map(k => { const a = ang[k]*Math.PI/180; return [CX+RX*Math.cos(a), RZ*Math.sin(a), N[k], S[k][0], S[k][2], S[k][1]]; }), true);
+}
+
+// Lazos de Amor
+{
+  const y = H-.25, xw = XW+.1, xe = XE-.1, zn = ZN+.1, zs = ZS-.1;
+  const pts = [[xw,-0.95],[xw,zn],[xe,zn],[xe,zs],[xw,zs],[xw,0.95]].map(([x,z]) => new THREE.Vector3(x,y,z));
+  const path = new THREE.CurvePath(); for (let i=0;i<pts.length-1;i++) path.add(new THREE.LineCurve3(pts[i],pts[i+1]));
+  const mc = M(0x6b5a3a);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, 300, .025, 6, false), mc));
+  for (const z of [-0.95, 0.95]){
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.0,6), mc); d.position.set(xw, y-.5, z);
+    const b = new THREE.Mesh(new THREE.ConeGeometry(.08,.25,10), mc); b.position.set(xw, y-1.1, z);
+    g.add(d,b);
+  }
+  const knot = (x,z,alongX) => { for (const s of [-1,1]){ const t=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,24), mc); if(alongX){t.position.set(x+.11*s,y,z);} else {t.rotation.y=Math.PI/2; t.position.set(x,y,z+.11*s);} g.add(t);} };
+  knot(xe, 0, false); knot(-1.4, zn, true); knot(-1.4, zs, true);
+  reg(g,'lazos'); label('Lazos de Amor', g, 0).position.set(1.5, y+.25, zn);
+}
+
+// Textos (del manual)
+const F = 'Manual Básico del Compañero Masón (REAA), GOFMU, p. 13';
+const INFO = {
+  vm:['Venerable Maestro','Al Oriente. Dispone de un candelabro de tres bujías y el mallete.',F],
+  v1:['Primer Vigilante','Al Occidente, ángulo norte. En su sitial: candelabro de una bujía y el mallete.',F],
+  v2:['Segundo Vigilante','En la Columna Sur. En su sitial: candelabro de una bujía y el mallete.',F],
+  sec:['Secretario','Al Oriente, lado norte. Sin herramienta especial, salvo el material propio de su cargo. En 2° grado se suma una bujía en su pupitre (cinco luces).',F],
+  or:['Orador','Al Oriente, lado sur. Sin herramienta especial, salvo el material propio de su cargo. En 2° grado se suma una bujía en su pupitre (cinco luces).',F],
+  tes:['Tesorero','Lado sur, al pie de las gradas. Sin herramienta especial, salvo el material propio de su cargo.',F],
+  hos:['Hospitalario','Lado norte, al pie de las gradas. Sin herramienta especial, salvo el material propio de su cargo.',F],
+  exp:['Experto','Sitial con una silla únicamente; dispone de una espada.',F],
+  mdc:['Maestro de Ceremonias','Sitial con una silla únicamente; dispone de un bastón de ceremonial.',F],
+  gt:['Guarda Templo','Junto a la puerta. Sitial con una silla únicamente; dispone de una espada.',F],
+  jb:['Columnas J y B','Columnas a la entrada del templo: B al norte, J al sur, según el plano. Su forma y altura no figuran en estas páginas.',F],
+  ef:['Estrella Flamígera','Con la letra G inscrita al centro. Aparece en el 2° grado y se ilumina según el Ritual. En el plano está junto a la columna B; la altura no se indica. Que tenga una punta hacia arriba es una elección esquemática, a confirmar.',F],
+  estrella:['Estrella simbólica','Representación simbólica: la estrella abarca el templo y sus cinco puntas son el VM, los dos Vigilantes, el Secretario y el Orador, con la G al centro. Cada punta baja con un haz de luz a su sitial. «Sobre los sitiales» usa las posiciones exactas del plano; «Ideal» es una estrella de puntas parejas con una punta al Oriente, estirada a lo largo del templo.','Interpretación simbólica de este trabajo; no figura en el manual'],
+  d:['Delta luminoso','Con el ojo. Se enciende a la apertura de los trabajos.',F],
+  s:['Sol luminoso','Se enciende a la apertura de los trabajos. En el plano, la S está al lado norte del Oriente.',F],
+  l:['Luna luminosa','Se enciende a la apertura de los trabajos. En el plano, la L (leída parcialmente en la foto) está al lado sur del Oriente.',F],
+  cp:['Carta Patente','Carta Patente de la Logia. El plano marca la sigla CP en este sector, sin indicar su soporte.',F],
+  ara:['Ara','Sobre ella se encuentran la Espada Flamígera, la Constitución, el Compás y la Escuadra. La disposición de los objetos sobre el Ara no se indica.',F],
+  pm:['Piso de Mosaico','Posición aproximada en el suelo del Piso de Mosaico, cuando este no cubre todo el piso del templo.',F],
+  pil:['Pilares','Tres pilares junto al Piso de Mosaico, tal como los dibuja el plano. Su forma y altura no figuran en estas páginas.',F+' (plano)'],
+  coln:['Columna Norte','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
+  cols:['Columna Sur','Asientos de miembros de la Logia o visitadores (semicírculos en el plano). Se reprodujo la cantidad dibujada.',F],
+  gradas:['Gradas','El plano muestra tres rectángulos escalonados entre Occidente y Oriente; aquí se interpretan como tres gradas. La altura no se indica.','Interpretación del plano'],
+  oriente:['Oriente','Sector elevado donde se ubican el VM, el Secretario y el Orador. El plano no indica si ocupa todo el ancho del templo.','Interpretación del plano'],
+  lazos:['Lazos de Amor','Cuerda que rodea todo el Templo, próxima al techo, abierta sobre el costado de Occidente y terminada en dos borlas que caen rodeando las puertas (detrás de las Columnas). En 1° grado lleva tres nudos en forma de ocho acostado: al centro del Oriente y de cada columna, Norte y Sur. En 2° grado se agregan dos nudos, uno en cada columna; dónde van exactamente no se lee en la foto, por eso no se dibujan.',F],
+};
+
+// Selección
+const sel = new THREE.BoxHelper(undefined, 0xff2d00); sel.visible = false; scene.add(sel);
+function show(key, obj){
+  const [t,d,s] = INFO[key]; $('ct').textContent = t; $('cd').textContent = d;
+  $('cs').innerHTML = ''; const b = document.createElement('b'); b.textContent = 'Fuente'; $('cs').append(b, ' ' + s);
+  $('card').style.display = 'block'; sel.setFromObject(obj); sel.visible = true;
+}
+$('cerrar').addEventListener('click', () => { $('card').style.display = 'none'; sel.visible = false; });
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(pickables.filter(o => o.visible), true);
+  for (const h of hits){ let o = h.object; while (o && !o.userData.key) o = o.parent; if (o && o.visible !== false){ show(o.userData.key, o); return; } }
+});
+
+// Estado
+function apply(){
+  for (const o of g2only) o.visible = st.grado === 2;
+  starModes.sitiales.visible = st.grado === 2 && st.estrella === 'sitiales';
+  starModes.ideal.visible = st.grado === 2 && st.estrella === 'ideal';
+  for (const [id,v] of [['e0','no'],['e1','sitiales'],['e2','ideal']]) $(id).setAttribute('aria-pressed', st.estrella===v);
+  for (const m of lumMats) m.color.set(st.abiertos ? 0xffffff : 0x6a6a66);
+  for (const l of lumLights) l.intensity = st.abiertos ? 6 : 0;
+  for (const l of labels) l.visible = st.etiquetas && l.parent.visible;
+  $('g1').setAttribute('aria-pressed', st.grado===1); $('g2').setAttribute('aria-pressed', st.grado===2);
+  for (const [id,v] of [['v3d','3d'],['vplan','plan'],['vocc','occ']]) $(id).setAttribute('aria-pressed', st.vista===v);
+  $('abiertos').checked = st.abiertos; $('etiquetas').checked = st.etiquetas;
+  if (sel.visible) sel.update();
+}
+function view(v){
+  st.vista = v;
+  if (v === '3d'){ camera.position.set(-3, 13, 14); controls.target.set(0, .5, 0); }
+  if (v === 'plan'){ camera.position.set(0, 24, .01); controls.target.set(0, 0, 0); }
+  if (v === 'occ'){ camera.position.set(XW+.6, 1.65, 0); controls.target.set(4, 1.4, 0); }
+  controls.update(); apply();
+}
+$('g1').addEventListener('click', () => { st.grado = 1; st.estrella = 'no'; apply(); });
+$('e0').addEventListener('click', () => { st.estrella = 'no'; apply(); });
+$('e1').addEventListener('click', () => { st.estrella = 'sitiales'; st.grado = 2; apply(); });
+$('e2').addEventListener('click', () => { st.estrella = 'ideal'; st.grado = 2; apply(); });
+$('g2').addEventListener('click', () => { st.grado = 2; apply(); });
+$('v3d').addEventListener('click', () => view('3d'));
+$('vplan').addEventListener('click', () => view('plan'));
+$('vocc').addEventListener('click', () => view('occ'));
+$('abiertos').addEventListener('change', e => { st.abiertos = e.target.checked; apply(); });
+$('etiquetas').addEventListener('change', e => { st.etiquetas = e.target.checked; apply(); });
+
+function size(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); lr.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(stage); size();
+view(st.vista);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); lr.render(scene, camera); });
+}
+</script>
+</body>
+</html>
