@@ -314,7 +314,7 @@ const globes = [];
     c.strokeStyle='rgba(190,210,255,.7)'; c.lineWidth=1.6;
     for (const p of cons){ c.beginPath(); p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); p.forEach(([x,y])=>{ c.fillStyle='#fffbe8'; c.beginPath(); c.arc(x,y,3.5,0,Math.PI*2); c.fill(); }); }
   }, 1024, 512);
-  for (const [key,name,z,t] of [['gc','Globo celeste',2.45,skyT],['gt','Globo terrestre',-1.9,earthT]]){
+  for (const [key,name,z,t] of [['gc','Globo celeste',2.45,skyT],['gter','Globo terrestre',-1.9,earthT]]){
     const g = new THREE.Group(); g.position.set(-6.57, 0, z);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.16,24), mCol); cap.position.y = 3.08; g.add(cap);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,24), M(0xb8963e)); ring.rotation.x = Math.PI/2; ring.position.y = 3.2; g.add(ring);
@@ -620,7 +620,7 @@ const INFO = {
   mdc:['Maestro de Ceremonias','Sitial con una silla únicamente; dispone de un bastón de ceremonial.',F],
   gt:['Guarda Templo','Junto a la puerta. Sitial con una silla únicamente; dispone de una espada.',F],
   gc:['Globo celeste (sobre J)','Esfera con las constelaciones, sobre la columna J.','Un ritual de Compañero del REAA indica que la columna J está coronada por un globo celeste; la terrestre queda sobre B. No es una regla universal: confirmar con el ritual del GOFMU'],
-  gt:['Globo terrestre (sobre B)','Globo terráqueo sobre la columna B. Los continentes están dibujados de forma simplificada.','Un ritual de Compañero del REAA indica que la columna J está coronada por un globo celeste; la terrestre queda sobre B. No es una regla universal: confirmar con el ritual del GOFMU'],
+  gter:['Globo terrestre (sobre B)','Globo terráqueo sobre la columna B. Los continentes están dibujados de forma simplificada.','Un ritual de Compañero del REAA indica que la columna J está coronada por un globo celeste; la terrestre queda sobre B. No es una regla universal: confirmar con el ritual del GOFMU'],
   jb:['Columnas J y B','Columnas a la entrada del templo: B al norte, J al sur, según el plano. Su forma y altura no figuran en estas páginas.',F],
   ef:['Estrella Flamígera','Con la letra G inscrita al centro. Aparece en el 2° grado y se ilumina según el Ritual. En el plano está junto a la columna B; la altura no se indica. Que tenga una punta hacia arriba es una elección esquemática, a confirmar.',F],
   estrella:['Estrella simbólica','Representación simbólica: la estrella abarca el templo y sus cinco puntas son el VM, los dos Vigilantes, el Secretario y el Orador, con la G al centro. Cada punta baja con un haz de luz a su sitial. «Sobre los sitiales» usa las posiciones exactas del plano; «Ideal» es una estrella de puntas parejas con una punta al Oriente, estirada a lo largo del templo.','Interpretación simbólica de este trabajo; no figura en el manual'],
